@@ -1,72 +1,117 @@
 import { Worker } from "bullmq";
 import { redisConnection } from "../lib/redis.js";
 import { evaluateSubmission } from "../services/execution-service.js";
+import {
+  lookupExecutionResult,
+  persistExecutionResult,
+} from "../services/execution-cache.service.js";
+import { cacheService } from "../services/cache.service.js";
 import { failedQueue } from "../queue/failed.queue.js";
 import {
   getSubmission,
-  updateSubmissionStatus,
   markFailed,
+  updateSubmissionStatus,
 } from "../services/submission-service.js";
-import { cacheService, type CachedExecutionResult } from "../services/cache.service.js";
+import type { Language } from "../language-config.js";
 import { Verdict } from "../types/execution.js";
-
-const RESULT_CACHE_TTL_SECONDS = 3600;
 
 type SubmissionJobData = {
   submissionId: string;
-  cacheKey?: string;
+  language: string;
+  code: string;
   stdin?: string;
 };
+
+function joinExecutionOutput(results: Array<{ stdout: string; stderr: string }>): {
+  stdout: string;
+  stderr: string;
+} {
+  return {
+    stdout: results.map((result) => result.stdout).join("\n"),
+    stderr: results.map((result) => result.stderr).join("\n"),
+  };
+}
 
 const worker = new Worker<SubmissionJobData>(
   "submission-queue",
   async (job) => {
-    const { submissionId, cacheKey, stdin = "" } = job.data;
+    console.log("1. Job received");
+    const { submissionId, language, code, stdin = "" } = job.data;
 
+    console.log("2. Job data extracted");
     const submission = await getSubmission(submissionId);
+    console.log("3. Submission fetched");
 
     if (!submission) {
       throw new Error(`Submission ${submissionId} not found`);
     }
 
-    await updateSubmissionStatus(submissionId, "running");
+    cacheService.generateHash(language, code, stdin);
+    console.log("4. Cache key generated");
 
-    try {
-      const evaluation = await evaluateSubmission({
-        language: submission.language,
-        code: submission.code,
-        stdin,
-        testCases: submission.test_cases ?? [],
-      });
+    const cached = await lookupExecutionResult(language, code, stdin);
 
-      if (evaluation.verdict !== Verdict.Accepted) {
-        await markFailed(
-          submissionId,
-          evaluation.results.map((result) => result.stdout).join("\n"),
-          evaluation.results.map((result) => result.stderr).join("\n")
-        );
-
-        return evaluation;
-      }
+    if (cached) {
+      console.log(
+        `Cache hit (${cached.source}) for submission ${submissionId}`
+      );
 
       await updateSubmissionStatus(
         submissionId,
         "done",
-        evaluation.results.map((result) => result.stdout).join("\n"),
-        evaluation.results.map((result) => result.stderr).join("\n")
+        cached.result.stdout,
+        cached.result.stderr
       );
 
-      const result = evaluation.results[0];
-      if (cacheKey && result) {
-        const cachedResult: CachedExecutionResult = {
-          stdout: result.stdout,
-          stderr: result.stderr,
-          exitCode: result.exitCode,
-          executionTime: result.executionTime,
-        };
+      return {
+        submissionId,
+        cached: true,
+        source: cached.source,
+      };
+    }
 
-        await cacheService.set(cacheKey, cachedResult, RESULT_CACHE_TTL_SECONDS);
+    console.log("9. Marking running");
+    await updateSubmissionStatus(submissionId, "running");
+    console.log("10. Calling evaluateSubmission");
+
+    try {
+      const evaluation = await evaluateSubmission({
+        language: language as Language,
+        code,
+        stdin,
+        testCases: submission.test_cases ?? [],
+      });
+      console.log("11. Docker finished");
+
+      const output = joinExecutionOutput(evaluation.results);
+      const primaryResult = evaluation.results[0];
+
+      if (evaluation.verdict !== Verdict.Accepted) {
+        await markFailed(submissionId, output.stdout, output.stderr);
+        return evaluation;
       }
+
+      if (primaryResult) {
+        await persistExecutionResult({
+          language,
+          code,
+          stdin,
+          stdout: primaryResult.stdout,
+          stderr: primaryResult.stderr,
+          verdict: evaluation.verdict,
+          executionTime: primaryResult.executionTime,
+          exitCode: primaryResult.exitCode,
+        });
+      }
+
+      console.log("12. Updating submission");
+      await updateSubmissionStatus(
+        submissionId,
+        "done",
+        output.stdout,
+        output.stderr
+      );
+      console.log("13. Worker finished");
 
       return evaluation;
     } catch (error: any) {
@@ -79,7 +124,6 @@ const worker = new Worker<SubmissionJobData>(
   }
 );
 
-// Dead Letter Queue
 worker.on("failed", async (job, err) => {
   console.error(
     `Job ${job?.id} completely failed execution:`,
@@ -93,9 +137,7 @@ worker.on("failed", async (job, err) => {
       failedReason: err.message,
     });
 
-    console.log(
-      `Job ${job.id} routed to Dead Letter Queue.`
-    );
+    console.log(`Job ${job.id} routed to Dead Letter Queue.`);
   }
 });
 

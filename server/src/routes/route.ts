@@ -1,6 +1,5 @@
 import Router from "express";
 import { submissionQueue } from "../queue/submission.queue.js";
-import { cacheService, type CachedExecutionResult } from "../services/cache.service.js";
 import { createSubmission, getSubmission } from "../services/submission-service.js";
 
 const router = Router();
@@ -14,27 +13,25 @@ router.post("/submit", async (req, res) => {
     }
 
     try {
-        const cacheKey = cacheService.generateKey(language, code, stdin);
-        const cachedResult = await cacheService.get<CachedExecutionResult>(cacheKey);
-
-        if (cachedResult) {
-            return res.json(cachedResult);
-        }
-
         const submissionId = await createSubmission(language, code);
 
         await submissionQueue.add(
-          "execute-submission",
-          { submissionId, cacheKey, stdin },
-          {
-            attempts: 3,
-            backoff: {
-              type: "exponential",
-              delay: 1000,
+            "execute-submission",
+            {
+                submissionId,
+                language,
+                code,
+                stdin,
             },
-            removeOnComplete: 100,
-            removeOnFail: 50,
-          }
+            {
+                attempts: 3,
+                backoff: {
+                    type: "exponential",
+                    delay: 1000,
+                },
+                removeOnComplete: 100,
+                removeOnFail: 50,
+            }
         );
 
         return res.json({ submissionId });
@@ -46,13 +43,13 @@ router.post("/submit", async (req, res) => {
 });
 
 router.get("/submission/:id", async (req, res) => {
-   try {
-       const submission = await getSubmission(req.params.id);
-       if (!submission) return res.status(404).send("Submission not found");
-       return res.json(submission);
-   } catch (error) {
-       return res.status(500).send("Server Error");
-   }
+    try {
+        const submission = await getSubmission(req.params.id);
+        if (!submission) return res.status(404).send("Submission not found");
+        return res.json(submission);
+    } catch (error) {
+        return res.status(500).send("Server Error");
+    }
 });
 
 export default router;

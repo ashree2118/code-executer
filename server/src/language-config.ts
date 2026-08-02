@@ -22,6 +22,8 @@ export const languageConfig: Record<Language, RuntimeConfig> = {
   java: {
     image: "java-runner",
     filename: "Main.java",
-    command: ["java", "Main"],
+    // Image ENTRYPOINT is overridden for stdin-via-file; invoke the
+    // compile-and-run script explicitly so Java still compiles first.
+    command: ["/runner.sh"],
   },
 };

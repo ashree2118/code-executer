@@ -6,7 +6,9 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch src/index.ts",
-    "worker": "tsx src/workers/submission.worker.ts"
+    "worker": "tsx src/workers/submission.worker.ts",
+    "benchmark:uncached": "tsx src/benchmarks/submit.benchmark.ts uncached",
+    "benchmark:cached": "tsx src/benchmarks/submit.benchmark.ts cached"
   },
   "keywords": [],
   "author": "",

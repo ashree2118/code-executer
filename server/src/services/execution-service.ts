@@ -4,8 +4,8 @@ import os from "node:os";
 import type Docker from "dockerode";
 import { languageConfig, type Language } from "../language-config.js";
 import {
-  attachStreams,
   createContainer,
+  getContainerLogs,
   killContainer,
   removeContainer,
   startContainer,
@@ -19,41 +19,7 @@ import {
 } from "../types/execution.js";
 
 const EXECUTION_TIMEOUT_MS = 5_000;
-
-async function collectOutput(
-  container: Docker.Container,
-  stdin = ""
-): Promise<{ stdout: string; stderr: string }> {
-  const { stream, stdoutStream, stderrStream } = await attachStreams(container);
-
-  let stdout = "";
-  let stderr = "";
-
-  stdoutStream.on("data", (chunk) => {
-    stdout += chunk.toString();
-  });
-
-  stderrStream.on("data", (chunk) => {
-    stderr += chunk.toString();
-  });
-
-  return new Promise((resolve, reject) => {
-    stream.on("error", reject);
-    stream.on("end", () => {
-      resolve({ stdout, stderr });
-    });
-
-    try {
-      if (stdin.length > 0) {
-        stream.write(stdin);
-      }
-
-      stream.end();
-    } catch (error) {
-      reject(error);
-    }
-  });
-}
+const STDIN_FILENAME = "stdin.txt";
 
 function determineVerdict(
   exitCode: number,
@@ -102,10 +68,12 @@ export async function executeCode(
   );
 
   const sourceFile = path.join(tempDir, config.filename);
+  const stdinFile = path.join(tempDir, STDIN_FILENAME);
   let container: Docker.Container | null = null;
 
   try {
     await fs.promises.writeFile(sourceFile, code);
+    await fs.promises.writeFile(stdinFile, stdin);
 
     container = await createContainer({
       config,
@@ -114,35 +82,36 @@ export async function executeCode(
 
     await startContainer(container);
 
-    const outputPromise = collectOutput(container, stdin);
     const waitPromise = waitForContainer(container);
     const timeoutPromise = new Promise<number>((_, reject) => {
       setTimeout(() => reject(new Error("TIMEOUT")), EXECUTION_TIMEOUT_MS);
     });
 
-    const exitCode = await Promise.race([waitPromise, timeoutPromise]);
-    const logs = await outputPromise;
+    let exitCode: number;
+    let timedOut = false;
+
+    try {
+      exitCode = await Promise.race([waitPromise, timeoutPromise]);
+    } catch (error: any) {
+      if (error.message === "TIMEOUT") {
+        timedOut = true;
+        await killContainer(container);
+        exitCode = await waitForContainer(container).catch(() => 124);
+      } else {
+        throw error;
+      }
+    }
+
+    const logs = await getContainerLogs(container);
 
     return {
       stdout: logs.stdout,
       stderr: logs.stderr,
       exitCode,
       executionTime: Date.now() - startedAt,
-      verdict: determineVerdict(exitCode, logs.stderr),
+      verdict: determineVerdict(exitCode, logs.stderr, timedOut),
     };
   } catch (error: any) {
-    if (error.message === "TIMEOUT") {
-      await killContainer(container);
-
-      return {
-        stdout: "",
-        stderr: Verdict.TimeLimitExceeded,
-        exitCode: 124,
-        executionTime: Date.now() - startedAt,
-        verdict: Verdict.TimeLimitExceeded,
-      };
-    }
-
     return {
       stdout: "",
       stderr: error.message,
@@ -151,7 +120,9 @@ export async function executeCode(
       verdict: Verdict.RuntimeError,
     };
   } finally {
-    await removeContainer(container);
+    if (container) {
+      await removeContainer(container);
+    }
 
     await fs.promises.rm(tempDir, {
       recursive: true,

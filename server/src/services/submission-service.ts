@@ -26,15 +26,20 @@ export async function createSubmission(language: string, code: string) {
     return result.rows[0].id;
 };
 
-export async function updateSubmissionStatus(id: string, status: string, stdout?: string, stderr?: string) {
-   await pool.query(
-     `
+export async function updateSubmissionStatus(
+  id: string,
+  status: string,
+  stdout?: string,
+  stderr?: string
+) {
+  await pool.query(
+    `
      UPDATE submissions
      SET status = $1, stdout = $2, stderr = $3
      WHERE id = $4
      `,
-     [status, stdout, stderr, id]
-   );
+    [status, stdout ?? null, stderr ?? null, id]
+  );
 };
 
 export async function saveExecutionResult(id: string, stdout: string, stderr: string) {
@@ -49,12 +54,12 @@ export async function saveExecutionResult(id: string, stdout: string, stderr: st
 }
 
 export async function markFailed(id: string, stdout: string, stderr: string) {
-   await pool.query(
-     `
+  await pool.query(
+    `
      UPDATE submissions
      SET status = 'failed', stdout = $1, stderr = $2
      WHERE id = $3
      `,
-     [stdout, stderr, id]
-   );
+    [stdout, stderr, id]
+  );
 };

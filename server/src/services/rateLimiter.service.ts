@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { redisService } from "../lib/redis.js";
 
 const WINDOW_MS = 60 * 1000;
-const DEFAULT_REQUEST_LIMIT = 10;
+const DEFAULT_REQUEST_LIMIT = 10000;
 
 const slidingWindowScript = readFileSync(
   new URL("../lua/slidingWindow.lua", import.meta.url),

@@ -10,12 +10,14 @@ export type CachedExecutionResult = {
 };
 
 export class CacheService {
-  generateKey(language: string, code: string, stdin = ""): string {
-    const hash = createHash("sha256")
+  generateHash(language: string, code: string, stdin = ""): string {
+    return createHash("sha256")
       .update(language + code + stdin)
       .digest("hex");
+  }
 
-    return `result:${hash}`;
+  generateKey(language: string, code: string, stdin = ""): string {
+    return `result:${this.generateHash(language, code, stdin)}`;
   }
 
   async get<T>(key: string): Promise<T | null> {
