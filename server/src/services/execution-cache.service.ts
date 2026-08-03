@@ -56,18 +56,14 @@ export async function lookupExecutionResult(
   const cacheKey = cacheService.generateKey(language, code, stdin);
 
   if (config.cacheEnabled) {
-    console.log("5. Checking Redis cache");
     const cached = await cacheService.get<CachedExecutionResult>(cacheKey);
-    console.log("6. Redis lookup finished");
 
     if (cached) {
       return { result: cached, source: "redis" };
     }
   }
 
-  console.log("7. Checking execution_results");
   const stored = await findExecutionResultByHash(hash);
-  console.log("8. execution_results lookup finished");
 
   if (!stored) {
     return null;
@@ -76,7 +72,6 @@ export async function lookupExecutionResult(
   const result = recordToCachedResult(stored);
 
   if (config.cacheEnabled) {
-    console.log("9. Populating Redis from execution_results");
     await cacheService.set(cacheKey, result, RESULT_CACHE_TTL_SECONDS);
   }
 
@@ -101,7 +96,6 @@ export async function persistExecutionResult(params: {
   const cacheKey = cacheService.generateKey(params.language, params.code, stdin);
   const cachedResult = toCachedResult(params);
 
-  console.log("10. Persisting execution result");
   await upsertExecutionResult({
     hash,
     language: params.language,
@@ -113,7 +107,6 @@ export async function persistExecutionResult(params: {
   });
 
   if (config.cacheEnabled) {
-    console.log("11. Populating Redis");
     await cacheService.set(cacheKey, cachedResult, RESULT_CACHE_TTL_SECONDS);
   }
 }

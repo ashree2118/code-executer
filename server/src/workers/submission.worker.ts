@@ -1,3 +1,4 @@
+import { performance } from "node:perf_hooks";
 import { Worker } from "bullmq";
 import { redisConnection } from "../lib/redis.js";
 import { evaluateSubmission } from "../services/execution-service.js";
@@ -35,88 +36,93 @@ function joinExecutionOutput(results: Array<{ stdout: string; stderr: string }>)
 const worker = new Worker<SubmissionJobData>(
   "submission-queue",
   async (job) => {
-    console.log("1. Job received");
-    const { submissionId, language, code, stdin = "" } = job.data;
-
-    console.log("2. Job data extracted");
-    const submission = await getSubmission(submissionId);
-    console.log("3. Submission fetched");
-
-    if (!submission) {
-      throw new Error(`Submission ${submissionId} not found`);
-    }
-
-    cacheService.generateHash(language, code, stdin);
-    console.log("4. Cache key generated");
-
-    const cached = await lookupExecutionResult(language, code, stdin);
-
-    if (cached) {
-      console.log(
-        `Cache hit (${cached.source}) for submission ${submissionId}`
-      );
-
-      await updateSubmissionStatus(
-        submissionId,
-        "done",
-        cached.result.stdout,
-        cached.result.stderr
-      );
-
-      return {
-        submissionId,
-        cached: true,
-        source: cached.source,
-      };
-    }
-
-    console.log("9. Marking running");
-    await updateSubmissionStatus(submissionId, "running");
-    console.log("10. Calling evaluateSubmission");
+    const startedAt = performance.now();
 
     try {
-      const evaluation = await evaluateSubmission({
-        language: language as Language,
-        code,
-        stdin,
-        testCases: submission.test_cases ?? [],
-      });
-      console.log("11. Docker finished");
+      //console.log("1. Job received");
+      const { submissionId, language, code, stdin = "" } = job.data;
 
-      const output = joinExecutionOutput(evaluation.results);
-      const primaryResult = evaluation.results[0];
+      //console.log("2. Job data extracted");
+      const submission = await getSubmission(submissionId);
+      //console.log("3. Submission fetched");
 
-      if (evaluation.verdict !== Verdict.Accepted) {
-        await markFailed(submissionId, output.stdout, output.stderr);
-        return evaluation;
+      if (!submission) {
+        throw new Error(`Submission ${submissionId} not found`);
       }
 
-      if (primaryResult) {
-        await persistExecutionResult({
-          language,
+      cacheService.generateHash(language, code, stdin);
+      //console.log("4. Cache key generated");
+
+      const cached = await lookupExecutionResult(language, code, stdin);
+
+      if (cached) {
+        //console.log( `Cache hit (${cached.source}) for submission ${submissionId}`);
+
+        await updateSubmissionStatus(
+          submissionId,
+          "done",
+          cached.result.stdout,
+          cached.result.stderr
+        );
+
+        return {
+          submissionId,
+          cached: true,
+          source: cached.source,
+        };
+      }
+
+      //console.log("9. Marking running");
+      await updateSubmissionStatus(submissionId, "running");
+      //console.log("10. Calling evaluateSubmission");
+
+      try {
+        const evaluation = await evaluateSubmission({
+          language: language as Language,
           code,
           stdin,
-          stdout: primaryResult.stdout,
-          stderr: primaryResult.stderr,
-          verdict: evaluation.verdict,
-          executionTime: primaryResult.executionTime,
-          exitCode: primaryResult.exitCode,
+          testCases: submission.test_cases ?? [],
         });
+        //console.log("11. Docker finished");
+
+        const output = joinExecutionOutput(evaluation.results);
+        const primaryResult = evaluation.results[0];
+
+        if (evaluation.verdict !== Verdict.Accepted) {
+          await markFailed(submissionId, output.stdout, output.stderr);
+          return evaluation;
+        }
+
+        if (primaryResult) {
+          await persistExecutionResult({
+            language,
+            code,
+            stdin,
+            stdout: primaryResult.stdout,
+            stderr: primaryResult.stderr,
+            verdict: evaluation.verdict,
+            executionTime: primaryResult.executionTime,
+            exitCode: primaryResult.exitCode,
+          });
+        }
+
+        //console.log("12. Updating submission");
+        await updateSubmissionStatus(
+          submissionId,
+          "done",
+          output.stdout,
+          output.stderr
+        );
+        //console.log("13. Worker finished");
+
+        return evaluation;
+      } catch (error: any) {
+        await markFailed(submissionId, "", error.message);
+        throw error;
       }
-
-      console.log("12. Updating submission");
-      await updateSubmissionStatus(
-        submissionId,
-        "done",
-        output.stdout,
-        output.stderr
-      );
-      console.log("13. Worker finished");
-
-      return evaluation;
-    } catch (error: any) {
-      await markFailed(submissionId, "", error.message);
-      throw error;
+    } finally {
+      const duration = performance.now() - startedAt;
+      console.log(`Worker job took ${duration.toFixed(2)} ms`);
     }
   },
   {
@@ -125,10 +131,10 @@ const worker = new Worker<SubmissionJobData>(
 );
 
 worker.on("failed", async (job, err) => {
-  console.error(
-    `Job ${job?.id} completely failed execution:`,
-    err.message
-  );
+  //console.error(
+  //  `Job ${job?.id} completely failed execution:`,
+  //  err.message
+  //);
 
   if (job && job.attemptsMade >= (job.opts.attempts || 3)) {
     await failedQueue.add("exhausted-submission", {
@@ -137,7 +143,7 @@ worker.on("failed", async (job, err) => {
       failedReason: err.message,
     });
 
-    console.log(`Job ${job.id} routed to Dead Letter Queue.`);
+    //console.log(`Job ${job.id} routed to Dead Letter Queue.`);
   }
 });
 
