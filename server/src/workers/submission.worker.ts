@@ -7,6 +7,7 @@ import {
   persistExecutionResult,
 } from "../services/execution-cache.service.js";
 import { cacheService } from "../services/cache.service.js";
+import { publishSubmissionResult } from "../services/submission-result.publisher.js";
 import { failedQueue } from "../queue/failed.queue.js";
 import {
   getSubmission,
@@ -65,6 +66,15 @@ const worker = new Worker<SubmissionJobData>(
           cached.result.stderr
         );
 
+        await publishSubmissionResult({
+          submissionId,
+          status: "done",
+          stdout: cached.result.stdout,
+          stderr: cached.result.stderr,
+          cached: true,
+          source: cached.source,
+        });
+
         return {
           submissionId,
           cached: true,
@@ -90,6 +100,15 @@ const worker = new Worker<SubmissionJobData>(
 
         if (evaluation.verdict !== Verdict.Accepted) {
           await markFailed(submissionId, output.stdout, output.stderr);
+
+          await publishSubmissionResult({
+            submissionId,
+            status: "failed",
+            stdout: output.stdout,
+            stderr: output.stderr,
+            verdict: evaluation.verdict,
+          });
+
           return evaluation;
         }
 
@@ -113,6 +132,15 @@ const worker = new Worker<SubmissionJobData>(
           output.stdout,
           output.stderr
         );
+
+        await publishSubmissionResult({
+          submissionId,
+          status: "done",
+          stdout: output.stdout,
+          stderr: output.stderr,
+          verdict: evaluation.verdict,
+        });
+
         //console.log("13. Worker finished");
 
         return evaluation;
@@ -137,10 +165,19 @@ worker.on("failed", async (job, err) => {
   //);
 
   if (job && job.attemptsMade >= (job.opts.attempts || 3)) {
+    const submissionId = job.data.submissionId;
+
     await failedQueue.add("exhausted-submission", {
       jobId: job.id,
       data: job.data,
       failedReason: err.message,
+    });
+
+    await publishSubmissionResult({
+      submissionId,
+      status: "failed",
+      stdout: "",
+      stderr: err.message,
     });
 
     //console.log(`Job ${job.id} routed to Dead Letter Queue.`);
