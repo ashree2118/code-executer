@@ -2,8 +2,10 @@ import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { WebSocketServer } from "ws";
 import type { WebSocket } from "ws";
+import { instanceId } from "../lib/instance.js";
 import { getSubmission } from "../services/submission-service.js";
 import { websocketConnectionService } from "../services/websocket-connection.service.js";
+import { attachWebSocketHeartbeat } from "./websocket-heartbeat.js";
 
 const WS_PATH_PREFIX = "/ws/";
 
@@ -40,8 +42,22 @@ function registerConnection(
     })
   );
 
-  const cleanup = () => {
+  const removeConnection = () => {
     websocketConnectionService.remove(submissionId, ws);
+  };
+
+  const stopHeartbeat = attachWebSocketHeartbeat(ws, {
+    onStale: () => {
+      console.log(
+        `[${instanceId}] Stale WebSocket for submission ${submissionId}, terminating`
+      );
+      removeConnection();
+    },
+  });
+
+  const cleanup = () => {
+    stopHeartbeat();
+    removeConnection();
   };
 
   ws.on("close", cleanup);
