@@ -3,6 +3,7 @@ import express from "express";
 import { rateLimitMiddleware } from "./middleware/rateLimit.middleware.js";
 import route from "./routes/route.js";
 import { submissionResultSubscriber } from "./services/submission-result.subscriber.js";
+import { instanceId } from "./lib/instance.js";
 import {
   createSubmissionWebSocketServer,
   handleWebSocketUpgrade,
@@ -34,7 +35,7 @@ async function start() {
   await submissionResultSubscriber.start();
 
   server.listen(PORT, () => {
-    console.log(`server running on port ${PORT}`);
+    console.log(`server running on port ${PORT} (instance ${instanceId})`);
   });
 }
 

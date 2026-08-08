@@ -1,7 +1,9 @@
 import type { Redis } from "ioredis";
 import { Redis as IORedis } from "ioredis";
+import { instanceId } from "../lib/instance.js";
 import { redisConnection } from "../lib/redis.js";
 import { websocketConnectionService } from "./websocket-connection.service.js";
+import { buildSubmissionResultPayload } from "../ws/submission-result.payload.js";
 import {
   SUBMISSION_RESULT_CHANNEL,
   type SubmissionResultMessage,
@@ -32,22 +34,30 @@ function parseMessage(raw: string): SubmissionResultMessage | null {
   }
 }
 
-function deliverToWebSocket(message: SubmissionResultMessage): void {
-  websocketConnectionService.sendAndClose(message.submissionId, {
-    type: "result",
-    submissionId: message.submissionId,
-    status: message.status,
-    stdout: message.stdout,
-    stderr: message.stderr,
-    ...(message.verdict !== undefined ? { verdict: message.verdict } : {}),
-    ...(message.cached !== undefined ? { cached: message.cached } : {}),
-    ...(message.source !== undefined ? { source: message.source } : {}),
-  });
+/**
+ * Attempt delivery on this API instance only.
+ * Every instance receives the Pub/Sub message; non-owning instances no-op.
+ */
+function deliverToLocalWebSocket(message: SubmissionResultMessage): void {
+  const delivered = websocketConnectionService.deliverIfOwned(
+    message.submissionId,
+    buildSubmissionResultPayload(message)
+  );
+
+  if (delivered) {
+    console.log(
+      `[${instanceId}] Delivered result to WebSocket for submission ${message.submissionId}`
+    );
+  }
 }
 
 /**
- * Subscribes to submission result events and forwards them to WebSocket clients.
- * Must run in the API process (where WebSocket connections live).
+ * Subscribes to submission result events from Redis Pub/Sub.
+ *
+ * Multi-instance behaviour:
+ * - All API processes subscribe to SUBMISSION_RESULT_CHANNEL.
+ * - WebSocket connections live in-process only.
+ * - On message, each instance checks local ownership before sending.
  */
 export class SubmissionResultSubscriber {
   private subscriber: Redis | null = null;
@@ -66,15 +76,17 @@ export class SubmissionResultSubscriber {
 
       const message = parseMessage(raw);
       if (!message) {
-        console.error("Invalid submission result Pub/Sub message:", raw);
+        console.error(`[${instanceId}] Invalid submission result message:`, raw);
         return;
       }
 
-      deliverToWebSocket(message);
+      deliverToLocalWebSocket(message);
     });
 
     await this.subscriber.subscribe(SUBMISSION_RESULT_CHANNEL);
-    console.log(`Subscribed to Redis channel ${SUBMISSION_RESULT_CHANNEL}`);
+    console.log(
+      `[${instanceId}] Subscribed to Redis channel ${SUBMISSION_RESULT_CHANNEL}`
+    );
   }
 
   async stop(): Promise<void> {
