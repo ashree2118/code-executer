@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import type Docker from "dockerode";
+import { logger } from "../lib/logger.js";
 import { languageConfig, type Language } from "../language-config.js";
 import {
   createContainer,
@@ -111,10 +112,21 @@ export async function executeCode(
       executionTime: Date.now() - startedAt,
       verdict: determineVerdict(exitCode, logs.stderr, timedOut),
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+
+    logger.error(
+      {
+        err: error instanceof Error ? error : undefined,
+        language,
+        status: "failed",
+      },
+      "code execution infrastructure error"
+    );
+
     return {
       stdout: "",
-      stderr: error.message,
+      stderr: errorMessage,
       exitCode: 1,
       executionTime: Date.now() - startedAt,
       verdict: Verdict.RuntimeError,

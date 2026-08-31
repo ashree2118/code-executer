@@ -1,5 +1,6 @@
 import Docker from "dockerode";
 import type { RuntimeConfig } from "../language-config.js";
+import { logger } from "../lib/logger.js";
 
 export const docker = new Docker();
 
@@ -105,7 +106,17 @@ export async function killContainer(container: Docker.Container | null): Promise
     return;
   }
 
-  await container.kill().catch(() => {});
+  try {
+    await container.kill();
+  } catch (error) {
+    logger.warn(
+      {
+        err: error instanceof Error ? error : undefined,
+        containerId: container.id,
+      },
+      "failed to kill container"
+    );
+  }
 }
 
 export async function removeContainer(container: Docker.Container | null): Promise<void> {
@@ -113,5 +124,15 @@ export async function removeContainer(container: Docker.Container | null): Promi
     return;
   }
 
-  await container.remove({ force: true }).catch(() => {});
+  try {
+    await container.remove({ force: true });
+  } catch (error) {
+    logger.warn(
+      {
+        err: error instanceof Error ? error : undefined,
+        containerId: container.id,
+      },
+      "failed to remove container"
+    );
+  }
 }

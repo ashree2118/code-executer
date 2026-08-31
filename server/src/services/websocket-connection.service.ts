@@ -104,6 +104,21 @@ export class WebSocketConnectionService {
       }
     }
   }
+
+  closeAll(): void {
+    for (const sockets of this.connections.values()) {
+      for (const socket of sockets) {
+        if (
+          socket.readyState === WebSocket.OPEN ||
+          socket.readyState === WebSocket.CONNECTING
+        ) {
+          socket.close(1001, "Server shutting down");
+        }
+      }
+    }
+
+    this.connections.clear();
+  }
 }
 
 export const websocketConnectionService = new WebSocketConnectionService();

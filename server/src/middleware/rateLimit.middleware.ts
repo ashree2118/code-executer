@@ -1,31 +1,15 @@
 import type { NextFunction, Request, Response } from "express";
 
+import { getRequestUserId } from "../lib/request-context.js";
 import { rateLimiterService } from "../services/rateLimiter.service.js";
 
-type RequestWithUser = Request & {
-  user?: {
-    id?: string;
-    userId?: string;
-  };
-};
-
-function getRequestUserId(req: RequestWithUser): string {
-  return (
-    req.user?.id ??
-    req.user?.userId ??
-    req.ip ??
-    req.socket.remoteAddress ??
-    "anonymous"
-  );
-}
-
 export async function rateLimitMiddleware(
-  req: RequestWithUser,
+  req: Request,
   res: Response,
   next: NextFunction
 ) {
   try {
-    const userId = getRequestUserId(req);
+    const userId = req.userId ?? getRequestUserId(req);
     const allowed = await rateLimiterService.allowRequest(userId);
 
     if (!allowed) {

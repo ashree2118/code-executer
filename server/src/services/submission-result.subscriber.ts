@@ -1,6 +1,7 @@
 import type { Redis } from "ioredis";
 import { Redis as IORedis } from "ioredis";
 import { instanceId } from "../lib/instance.js";
+import { createLogger, logger } from "../lib/logger.js";
 import { redisConnection } from "../lib/redis.js";
 import { websocketConnectionService } from "./websocket-connection.service.js";
 import { buildSubmissionResultPayload } from "../ws/submission-result.payload.js";
@@ -29,7 +30,15 @@ function parseMessage(raw: string): SubmissionResultMessage | null {
       ...(parsed.cached !== undefined ? { cached: parsed.cached } : {}),
       ...(parsed.source !== undefined ? { source: parsed.source } : {}),
     };
-  } catch {
+  } catch (error) {
+    logger.error(
+      {
+        err: error instanceof Error ? error : undefined,
+        instanceId,
+        raw,
+      },
+      "failed to parse submission result message"
+    );
     return null;
   }
 }
@@ -39,14 +48,28 @@ function parseMessage(raw: string): SubmissionResultMessage | null {
  * Every instance receives the Pub/Sub message; non-owning instances no-op.
  */
 function deliverToLocalWebSocket(message: SubmissionResultMessage): void {
-  const delivered = websocketConnectionService.deliverIfOwned(
-    message.submissionId,
-    buildSubmissionResultPayload(message)
-  );
+  try {
+    const delivered = websocketConnectionService.deliverIfOwned(
+      message.submissionId,
+      buildSubmissionResultPayload(message)
+    );
 
-  if (delivered) {
-    console.log(
-      `[${instanceId}] Delivered result to WebSocket for submission ${message.submissionId}`
+    if (delivered) {
+      createLogger({
+        submissionId: message.submissionId,
+        status: message.status,
+        instanceId,
+      }).info("delivered submission result to websocket");
+    }
+  } catch (error) {
+    logger.error(
+      {
+        err: error instanceof Error ? error : undefined,
+        instanceId,
+        submissionId: message.submissionId,
+        status: message.status,
+      },
+      "failed to deliver submission result to websocket"
     );
   }
 }
@@ -69,23 +92,55 @@ export class SubmissionResultSubscriber {
 
     this.subscriber = new IORedis(redisConnection);
 
+    this.subscriber.on("error", (error) => {
+      logger.error(
+        {
+          err: error,
+          instanceId,
+          channel: SUBMISSION_RESULT_CHANNEL,
+        },
+        "redis subscriber error"
+      );
+    });
+
     this.subscriber.on("message", (channel, raw) => {
       if (channel !== SUBMISSION_RESULT_CHANNEL) {
         return;
       }
 
-      const message = parseMessage(raw);
-      if (!message) {
-        console.error(`[${instanceId}] Invalid submission result message:`, raw);
-        return;
-      }
+      try {
+        const message = parseMessage(raw);
+        if (!message) {
+          logger.error(
+            {
+              instanceId,
+              raw,
+            },
+            "invalid submission result message"
+          );
+          return;
+        }
 
-      deliverToLocalWebSocket(message);
+        deliverToLocalWebSocket(message);
+      } catch (error) {
+        logger.error(
+          {
+            err: error instanceof Error ? error : undefined,
+            instanceId,
+            channel,
+          },
+          "failed to handle submission result message"
+        );
+      }
     });
 
     await this.subscriber.subscribe(SUBMISSION_RESULT_CHANNEL);
-    console.log(
-      `[${instanceId}] Subscribed to Redis channel ${SUBMISSION_RESULT_CHANNEL}`
+    logger.info(
+      {
+        instanceId,
+        channel: SUBMISSION_RESULT_CHANNEL,
+      },
+      "subscribed to submission result channel"
     );
   }
 

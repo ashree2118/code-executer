@@ -15,3 +15,11 @@ export class RedisService {
 }
 
 export const redisService = new RedisService();
+
+export async function closeRedis(): Promise<void> {
+  if (redisClient.status === "end" || redisClient.status === "close") {
+    return;
+  }
+
+  await redisClient.quit();
+}

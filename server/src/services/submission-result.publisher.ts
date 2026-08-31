@@ -1,3 +1,6 @@
+import type { Logger } from "pino";
+
+import { createLogger } from "../lib/logger.js";
 import { redisService } from "../lib/redis.js";
 import {
   SUBMISSION_RESULT_CHANNEL,
@@ -9,9 +12,22 @@ import {
  * Used by the worker — no WebSocket dependency.
  */
 export async function publishSubmissionResult(
-  message: SubmissionResultMessage
+  message: SubmissionResultMessage,
+  log: Logger = createLogger({ submissionId: message.submissionId })
 ): Promise<void> {
-  await redisService
-    .getClient()
-    .publish(SUBMISSION_RESULT_CHANNEL, JSON.stringify(message));
+  try {
+    await redisService
+      .getClient()
+      .publish(SUBMISSION_RESULT_CHANNEL, JSON.stringify(message));
+  } catch (error) {
+    log.error(
+      {
+        err: error,
+        submissionId: message.submissionId,
+        status: message.status,
+      },
+      "redis publish failed for submission result"
+    );
+    throw error;
+  }
 }

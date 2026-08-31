@@ -22,3 +22,7 @@ export function getPoolMetrics(): PoolMetrics {
     max: config.poolMax,
   };
 }
+
+export async function closePool(): Promise<void> {
+  await pool.end();
+}
