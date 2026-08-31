@@ -38,6 +38,7 @@ router.post("/submit", async (req, res) => {
           userId: req.userId,
         },
         {
+          priority: req.headers["x-interactive"] === "true" ? 1 : 10,
           attempts: 3,
           backoff: {
             type: "exponential",

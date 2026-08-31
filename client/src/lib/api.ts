@@ -2,6 +2,7 @@ import type {
   RunResult,
   SubmitResponse,
   Submission,
+  SubmissionStatus,
   WebSocketMessage,
 } from "@/lib/types";
 
@@ -26,6 +27,7 @@ export async function submitCode(input: {
     headers: {
       "Content-Type": "application/json",
       "X-Correlation-Id": correlationId,
+      "X-Interactive": "true",
     },
     body: JSON.stringify(input),
   });
@@ -52,7 +54,10 @@ export async function getSubmission(id: string): Promise<Submission> {
   return (await response.json()) as Submission;
 }
 
-function waitForResult(submissionId: string, timeoutMs = 60_000): Promise<RunResult> {
+function waitForWebSocketResult(
+  submissionId: string,
+  timeoutMs = 60_000
+): Promise<RunResult> {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(getWsUrl(submissionId));
     let settled = false;
@@ -63,12 +68,14 @@ function waitForResult(submissionId: string, timeoutMs = 60_000): Promise<RunRes
       }
       settled = true;
       clearTimeout(timer);
-      ws.close();
+      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+        ws.close();
+      }
       handler();
     };
 
     const timer = window.setTimeout(() => {
-      finish(() => reject(new Error("Execution timed out")));
+      finish(() => reject(new Error("WebSocket timed out")));
     }, timeoutMs);
 
     ws.onmessage = (event) => {
@@ -98,12 +105,14 @@ function waitForResult(submissionId: string, timeoutMs = 60_000): Promise<RunRes
 
 async function pollForResult(
   submissionId: string,
+  onStatus?: (status: SubmissionStatus) => void,
   timeoutMs = 60_000
 ): Promise<RunResult> {
   const startedAt = Date.now();
 
   while (Date.now() - startedAt < timeoutMs) {
     const submission = await getSubmission(submissionId);
+    onStatus?.(submission.status);
 
     if (submission.status === "done" || submission.status === "failed") {
       return {
@@ -113,22 +122,27 @@ async function pollForResult(
       };
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    await new Promise((resolve) => setTimeout(resolve, 500));
   }
 
-  throw new Error("Execution timed out");
+  throw new Error("Execution timed out waiting for the worker");
 }
 
-export async function runCode(input: {
-  language: string;
-  code: string;
-  stdin: string;
-}): Promise<RunResult> {
-  const { submissionId } = await submitCode(input);
-
-  try {
-    return await waitForResult(submissionId);
-  } catch {
-    return pollForResult(submissionId);
+export async function runCode(
+  input: {
+    language: string;
+    code: string;
+    stdin: string;
+  },
+  options?: {
+    onStatus?: (status: SubmissionStatus) => void;
   }
+): Promise<RunResult> {
+  const { submissionId } = await submitCode(input);
+  options?.onStatus?.("pending");
+
+  const pollPromise = pollForResult(submissionId, options?.onStatus);
+  const wsPromise = waitForWebSocketResult(submissionId).catch(() => pollPromise);
+
+  return Promise.race([pollPromise, wsPromise]);
 }

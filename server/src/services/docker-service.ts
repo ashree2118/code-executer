@@ -1,18 +1,53 @@
 import Docker from "dockerode";
+import { pack } from "tar-stream";
 import type { RuntimeConfig } from "../language-config.js";
 import { logger } from "../lib/logger.js";
 
 export const docker = new Docker();
 
-const STDIN_FILE = "/app/stdin.txt";
+const STDIN_FILE = "stdin.txt";
 
 function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-function buildCommand(config: RuntimeConfig): string {
+export function buildCommand(config: RuntimeConfig, stdin?: string): string {
   const command = config.command.map(shellQuote).join(" ");
-  return `${command} < ${STDIN_FILE}`;
+  if (stdin && stdin.length > 0) {
+    return `${command} < /app/${STDIN_FILE}`;
+  }
+  return command;
+}
+
+export function createExecutionArchive(
+  config: RuntimeConfig,
+  code: string,
+  stdin = ""
+): Promise<Buffer> {
+  const files: Record<string, string> = {
+    [config.filename]: code,
+  };
+
+  if (stdin.length > 0) {
+    files[STDIN_FILE] = stdin;
+  }
+
+  return new Promise((resolve, reject) => {
+    const archive = pack();
+    const chunks: Buffer[] = [];
+
+    archive.on("data", (chunk: unknown) => {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array));
+    });
+    archive.on("end", () => resolve(Buffer.concat(chunks)));
+    archive.on("error", reject);
+
+    for (const [name, content] of Object.entries(files)) {
+      archive.entry({ name, size: Buffer.byteLength(content), mode: 0o644 }, content);
+    }
+
+    archive.finalize();
+  });
 }
 
 /**
@@ -52,29 +87,31 @@ export function demuxDockerLogs(buffer: Buffer): { stdout: string; stderr: strin
 
 export async function createContainer({
   config,
-  tempDir,
+  code,
+  stdin = "",
 }: {
   config: RuntimeConfig;
-  tempDir: string;
+  code: string;
+  stdin?: string;
 }): Promise<Docker.Container> {
-  return docker.createContainer({
+  const container = await docker.createContainer({
     Image: config.image,
-    // Override image ENTRYPOINT so stdin can be supplied via file redirection
-    // (batch execution — no attach/streaming).
     Entrypoint: ["/bin/sh", "-c"],
-    Cmd: [buildCommand(config)],
+    Cmd: [buildCommand(config, stdin)],
     WorkingDir: "/app",
     User: "runner",
     HostConfig: {
-      Binds: [`${tempDir}:/app`],
       Memory: 128 * 1024 * 1024,
       NanoCpus: 500000000,
       NetworkMode: "none",
-      ReadonlyRootfs: true,
-      // Keep container after exit so logs can be collected deterministically.
       AutoRemove: false,
     },
   });
+
+  const archive = await createExecutionArchive(config, code, stdin);
+  await container.putArchive(archive, { path: "/app" });
+
+  return container;
 }
 
 export async function startContainer(container: Docker.Container): Promise<void> {

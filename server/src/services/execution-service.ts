@@ -20,7 +20,6 @@ import {
 } from "../types/execution.js";
 
 const EXECUTION_TIMEOUT_MS = 5_000;
-const STDIN_FILENAME = "stdin.txt";
 
 function determineVerdict(
   exitCode: number,
@@ -68,17 +67,13 @@ export async function executeCode(
     path.join(os.tmpdir(), "submission-")
   );
 
-  const sourceFile = path.join(tempDir, config.filename);
-  const stdinFile = path.join(tempDir, STDIN_FILENAME);
   let container: Docker.Container | null = null;
 
   try {
-    await fs.promises.writeFile(sourceFile, code);
-    await fs.promises.writeFile(stdinFile, stdin);
-
     container = await createContainer({
       config,
-      tempDir,
+      code,
+      stdin,
     });
 
     await startContainer(container);

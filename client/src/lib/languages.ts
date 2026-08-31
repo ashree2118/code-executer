@@ -14,19 +14,7 @@ export const DEFAULT_CODE: Record<Language, string> = {
 if __name__ == "__main__":
     main()
 `,
-  javascript: `const readline = require("readline");
-
-const rl = readline.createInterface({ input: process.stdin });
-let input = "";
-
-rl.on("line", (line) => {
-  input = line;
-});
-
-rl.on("close", () => {
-  const name = input.trim() || "World";
-  console.log(\`Hello, \${name}!\`);
-});
+  javascript: `console.log("Hello, World!");
 `,
   java: `import java.util.Scanner;
 

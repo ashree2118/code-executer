@@ -22,18 +22,26 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { runCode } from "@/lib/api";
 import { DEFAULT_CODE, LANGUAGES } from "@/lib/languages";
-import type { Language, RunResult } from "@/lib/types";
+import type { Language, RunResult, SubmissionStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type RunState = "idle" | "running" | "done" | "failed";
 
+const STATUS_LABELS: Record<SubmissionStatus, string> = {
+  pending: "Queued",
+  running: "Executing",
+  done: "Completed",
+  failed: "Failed",
+};
+
 export function CodeWorkspace() {
-  const [language, setLanguage] = useState<Language>("python");
-  const [code, setCode] = useState(DEFAULT_CODE.python);
-  const [stdin, setStdin] = useState("World");
+  const [language, setLanguage] = useState<Language>("javascript");
+  const [code, setCode] = useState(DEFAULT_CODE.javascript);
+  const [stdin, setStdin] = useState("");
   const [stdout, setStdout] = useState("");
   const [stderr, setStderr] = useState("");
   const [runState, setRunState] = useState<RunState>("idle");
+  const [executionStatus, setExecutionStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cached, setCached] = useState(false);
 
@@ -58,16 +66,18 @@ export function CodeWorkspace() {
     setError(null);
     setRunState("idle");
     setCached(false);
+    setExecutionStatus(null);
   }
 
   function handleReset() {
     setCode(DEFAULT_CODE[language]);
-    setStdin("World");
+    setStdin("");
     setStdout("");
     setStderr("");
     setError(null);
     setRunState("idle");
     setCached(false);
+    setExecutionStatus(null);
   }
 
   async function handleRun() {
@@ -76,9 +86,17 @@ export function CodeWorkspace() {
     setStderr("");
     setError(null);
     setCached(false);
+    setExecutionStatus("Submitting...");
 
     try {
-      const result: RunResult = await runCode({ language, code, stdin });
+      const result: RunResult = await runCode(
+        { language, code, stdin },
+        {
+          onStatus: (status) => {
+            setExecutionStatus(STATUS_LABELS[status]);
+          },
+        }
+      );
       setStdout(result.stdout);
       setStderr(result.stderr);
       setCached(Boolean(result.cached));
@@ -181,7 +199,9 @@ export function CodeWorkspace() {
           <CardHeader>
             <CardTitle>Output</CardTitle>
             <CardDescription>
-              Results stream back over WebSocket when execution finishes.
+              {executionStatus
+                ? `Status: ${executionStatus}`
+                : "Results stream back over WebSocket when execution finishes."}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-3">
