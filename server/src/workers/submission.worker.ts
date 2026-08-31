@@ -10,9 +10,11 @@ import { cacheService } from "../services/cache.service.js";
 import { publishSubmissionResult } from "../services/submission-result.publisher.js";
 import { failedQueue } from "../queue/failed.queue.js";
 import {
+  claimSubmissionForProcessing,
+  completeSubmission,
   getSubmission,
-  markFailed,
-  updateSubmissionStatus,
+  markSubmissionFailed,
+  transitionSubmissionStatus,
 } from "../services/submission-service.js";
 import type { Language } from "../language-config.js";
 import { Verdict } from "../types/execution.js";
@@ -40,31 +42,31 @@ const worker = new Worker<SubmissionJobData>(
     const startedAt = performance.now();
 
     try {
-      //console.log("1. Job received");
       const { submissionId, language, code, stdin = "" } = job.data;
 
-      //console.log("2. Job data extracted");
       const submission = await getSubmission(submissionId);
-      //console.log("3. Submission fetched");
-
       if (!submission) {
         throw new Error(`Submission ${submissionId} not found`);
       }
 
       cacheService.generateHash(language, code, stdin);
-      //console.log("4. Cache key generated");
 
       const cached = await lookupExecutionResult(language, code, stdin);
 
       if (cached) {
-        //console.log( `Cache hit (${cached.source}) for submission ${submissionId}`);
-
-        await updateSubmissionStatus(
+        const updated = await transitionSubmissionStatus({
           submissionId,
-          "done",
-          cached.result.stdout,
-          cached.result.stderr
-        );
+          expectedStatus: "pending",
+          nextStatus: "done",
+          stdout: cached.result.stdout,
+          stderr: cached.result.stderr,
+          message: `cache hit (${cached.source})`,
+        });
+
+        if (!updated) {
+          console.log(`Submission ${submissionId} already processed, skipping cache hit`);
+          return { submissionId, skipped: true };
+        }
 
         await publishSubmissionResult({
           submissionId,
@@ -82,9 +84,11 @@ const worker = new Worker<SubmissionJobData>(
         };
       }
 
-      //console.log("9. Marking running");
-      await updateSubmissionStatus(submissionId, "running");
-      //console.log("10. Calling evaluateSubmission");
+      const claimed = await claimSubmissionForProcessing(submissionId);
+      if (!claimed) {
+        console.log(`Submission ${submissionId} already claimed, skipping`);
+        return { submissionId, skipped: true };
+      }
 
       try {
         const evaluation = await evaluateSubmission({
@@ -93,13 +97,23 @@ const worker = new Worker<SubmissionJobData>(
           stdin,
           testCases: submission.test_cases ?? [],
         });
-        //console.log("11. Docker finished");
 
         const output = joinExecutionOutput(evaluation.results);
         const primaryResult = evaluation.results[0];
 
         if (evaluation.verdict !== Verdict.Accepted) {
-          await markFailed(submissionId, output.stdout, output.stderr);
+          const failed = await completeSubmission(
+            submissionId,
+            "failed",
+            output.stdout,
+            output.stderr,
+            `execution failed with verdict ${evaluation.verdict}`
+          );
+
+          if (!failed) {
+            console.log(`Submission ${submissionId} no longer running after failure`);
+            return { submissionId, skipped: true };
+          }
 
           await publishSubmissionResult({
             submissionId,
@@ -125,13 +139,18 @@ const worker = new Worker<SubmissionJobData>(
           });
         }
 
-        //console.log("12. Updating submission");
-        await updateSubmissionStatus(
+        const completed = await completeSubmission(
           submissionId,
           "done",
           output.stdout,
-          output.stderr
+          output.stderr,
+          "execution completed"
         );
+
+        if (!completed) {
+          console.log(`Submission ${submissionId} no longer running after success`);
+          return { submissionId, skipped: true };
+        }
 
         await publishSubmissionResult({
           submissionId,
@@ -141,11 +160,14 @@ const worker = new Worker<SubmissionJobData>(
           verdict: evaluation.verdict,
         });
 
-        //console.log("13. Worker finished");
-
         return evaluation;
       } catch (error: any) {
-        await markFailed(submissionId, "", error.message);
+        await markSubmissionFailed(
+          submissionId,
+          "",
+          error.message,
+          "execution error"
+        );
         throw error;
       }
     } finally {
@@ -159,11 +181,6 @@ const worker = new Worker<SubmissionJobData>(
 );
 
 worker.on("failed", async (job, err) => {
-  //console.error(
-  //  `Job ${job?.id} completely failed execution:`,
-  //  err.message
-  //);
-
   if (job && job.attemptsMade >= (job.opts.attempts || 3)) {
     const submissionId = job.data.submissionId;
 
@@ -173,14 +190,19 @@ worker.on("failed", async (job, err) => {
       failedReason: err.message,
     });
 
+    await markSubmissionFailed(
+      submissionId,
+      "",
+      err.message,
+      "job exhausted retries"
+    );
+
     await publishSubmissionResult({
       submissionId,
       status: "failed",
       stdout: "",
       stderr: err.message,
     });
-
-    //console.log(`Job ${job.id} routed to Dead Letter Queue.`);
   }
 });
 

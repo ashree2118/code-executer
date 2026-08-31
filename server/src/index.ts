@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import express from "express";
 import { rateLimitMiddleware } from "./middleware/rateLimit.middleware.js";
 import route from "./routes/route.js";
+import metricsRoute from "./routes/metrics.route.js";
 import { submissionResultSubscriber } from "./services/submission-result.subscriber.js";
 import { instanceId } from "./lib/instance.js";
 import {
@@ -12,6 +13,7 @@ import {
 const app = express();
 app.use(express.json());
 
+app.use("/api/metrics", metricsRoute);
 app.use(rateLimitMiddleware);
 app.use("/api", route);
 

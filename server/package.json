@@ -8,7 +8,10 @@
     "dev": "tsx watch src/index.ts",
     "worker": "tsx src/workers/submission.worker.ts",
     "benchmark:uncached": "tsx src/benchmarks/submit.benchmark.ts uncached",
-    "benchmark:cached": "tsx src/benchmarks/submit.benchmark.ts cached"
+    "benchmark:cached": "tsx src/benchmarks/submit.benchmark.ts cached",
+    "db:seed:submissions": "tsx src/db/seeds/seed-submissions.ts",
+    "db:explain:user-submissions": "tsx src/db/explain-user-submissions.ts",
+    "load:pool-exhaustion": "tsx src/benchmarks/pool-exhaustion.benchmark.ts"
   },
   "keywords": [],
   "author": "",
