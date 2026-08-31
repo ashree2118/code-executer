@@ -154,7 +154,8 @@ This doubles parallel Docker runs to 6 without changing API, Redis, or DB settin
 ## Running the stack
 
 ```bash
-docker compose up -d --build          # http://localhost:8080
+docker compose up -d --build          # UI + API at http://localhost:8080
+cd client && npm run dev              # dev UI at http://localhost:5173 (proxies to :8080)
 cd server && npm run load:k6:full     # load test + metrics
 cd server && npm run load:k6:compare  # before/after summary
 ```
