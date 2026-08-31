@@ -11,7 +11,15 @@
     "benchmark:cached": "tsx src/benchmarks/submit.benchmark.ts cached",
     "db:seed:submissions": "tsx src/db/seeds/seed-submissions.ts",
     "db:explain:user-submissions": "tsx src/db/explain-user-submissions.ts",
-    "load:pool-exhaustion": "tsx src/benchmarks/pool-exhaustion.benchmark.ts"
+    "load:pool-exhaustion": "tsx src/benchmarks/pool-exhaustion.benchmark.ts",
+    "compose:up": "docker compose -f ../docker-compose.yml up --build -d",
+    "compose:down": "docker compose -f ../docker-compose.yml down",
+    "compose:logs": "docker compose -f ../docker-compose.yml logs -f",
+    "load:k6": "k6 run load-tests/k6/mixed-traffic.js",
+    "load:k6:metrics": "tsx src/load-tests/collect-metrics.ts",
+    "load:k6:full": "tsx src/load-tests/run-k6-load-test.ts",
+    "load:k6:compare": "tsx src/load-tests/compare-benchmark.ts",
+    "load:k6:summarize": "tsx src/load-tests/summarize-runtime.ts"
   },
   "keywords": [],
   "author": "",

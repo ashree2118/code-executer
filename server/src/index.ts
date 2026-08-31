@@ -72,13 +72,14 @@ server.on("upgrade", (request, socket, head) => {
   socket.destroy();
 });
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT ?? 3000);
+const HOST = process.env.HOST ?? "0.0.0.0";
 
 async function start() {
   await submissionResultSubscriber.start();
 
-  server.listen(PORT, () => {
-    logger.info({ port: PORT, instanceId }, "server started");
+  server.listen(PORT, HOST, () => {
+    logger.info({ port: PORT, host: HOST, instanceId }, "server started");
   });
 
   registerGracefulShutdown("api", async () => {

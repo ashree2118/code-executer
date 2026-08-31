@@ -1,6 +1,7 @@
 import { performance } from "node:perf_hooks";
 import { Worker } from "bullmq";
 import { redisConnection } from "../lib/redis.js";
+import { config } from "../config.js";
 import { createLogger, logger } from "../lib/logger.js";
 import { evaluateSubmission } from "../services/execution-service.js";
 import {
@@ -306,6 +307,7 @@ const submissionWorker = new Worker<SubmissionJobData>(
   },
   {
     connection: redisConnection,
+    concurrency: config.workerConcurrency,
   }
 );
 
