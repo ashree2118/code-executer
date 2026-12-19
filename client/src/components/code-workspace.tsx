@@ -34,7 +34,7 @@ const STATUS_LABELS: Record<SubmissionStatus, string> = {
   failed: "Failed",
 };
 
-export function CodeWorkspace() {
+export function CodeWorkspace({ embedded = false }: { embedded?: boolean }) {
   const [language, setLanguage] = useState<Language>("javascript");
   const [code, setCode] = useState(DEFAULT_CODE.javascript);
   const [stdin, setStdin] = useState("");
@@ -108,8 +108,9 @@ export function CodeWorkspace() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 sm:gap-6 sm:p-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className={cn("mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-6", !embedded && "p-4 sm:p-6")}>
+      {!embedded && (
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Terminal className="h-6 w-6 text-primary" />
@@ -124,6 +125,7 @@ export function CodeWorkspace() {
         </div>
         <div className="flex items-center gap-2">{statusBadge}</div>
       </header>
+      )}
 
       <div className="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-6">
         <Card className="flex min-h-[28rem] flex-col">

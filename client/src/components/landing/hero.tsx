@@ -1,48 +1,43 @@
-import { ArrowDown } from "lucide-react";
+import { ArrowRight, Code2 } from "lucide-react";
 
 import { StatusDot } from "@/components/landing/status-dot";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { LiveState } from "@/lib/use-live-metrics";
-
-const STACK = ["Node.js", "TypeScript", "BullMQ", "Redis", "PostgreSQL", "Docker", "WebSockets", "Nginx", "k6"];
 
 export function Hero({ live }: { live: LiveState }) {
   return (
-    <section className="border-b border-border/60">
-      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-24">
-        <StatusDot state={live} />
-        <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
-          A distributed code-execution engine, built from scratch.
+    <section className="px-5 py-16 text-center sm:px-10 sm:py-24">
+      <div className="mx-auto flex max-w-3xl flex-col items-center">
+        <Badge variant="outline" className="gap-2 bg-card py-1.5">
+          <StatusDot state={live} />
+        </Badge>
+        <h1 className="mt-6 text-balance text-4xl font-light leading-[1.08] tracking-tight sm:text-6xl">
+          Run untrusted code.
+          <br />
+          Safely, at scale.
         </h1>
-        <p className="mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
-          Submit code in JavaScript, Python or Java. It goes through a queue,
-          runs in a locked-down Docker sandbox on one of several workers, and
-          the result is pushed back over a WebSocket. Everything below is
-          measured, not claimed.
+        <p className="mt-6 max-w-xl text-base text-muted-foreground sm:text-lg">
+          A distributed execution engine. Submissions go through a queue, run
+          in locked-down Docker sandboxes across several workers, and come
+          back over a WebSocket. Everything here is measured.
         </p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <a
-            href="#playground"
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            Try the playground <ArrowDown className="h-4 w-4" />
-          </a>
-          <a
-            href="#numbers"
-            className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium hover:bg-accent"
-          >
-            See the numbers
-          </a>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Button asChild size="lg">
+            <a href="#playground">
+              Try the playground <ArrowRight />
+            </a>
+          </Button>
+          <Button asChild size="lg" variant="outline" className="bg-card">
+            <a href="https://github.com/ashree2118/code-executer">
+              <Code2 /> View code
+            </a>
+          </Button>
         </div>
-        <ul className="mt-10 flex flex-wrap gap-2">
-          {STACK.map((item) => (
-            <li
-              key={item}
-              className="rounded-md border border-border bg-card px-2.5 py-1 font-mono text-xs text-muted-foreground"
-            >
-              {item}
-            </li>
-          ))}
-        </ul>
+        <p className="mt-8 text-sm text-muted-foreground">
+          Load-tested at 100 concurrent users: no failed requests, and an
+          indexed query that went from 12 ms to 0.12 ms.
+        </p>
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import { Section } from "@/components/landing/section";
+import { Card } from "@/components/ui/card";
 import { INDEX_BENCH, LOAD_TEST } from "@/lib/showcase-data";
 
 function BarPair({
@@ -21,20 +22,20 @@ function BarPair({
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between text-sm">
         <span className="font-medium">{label}</span>
-        <span className={improved ? "text-emerald-600 dark:text-emerald-400" : ""}>
+        <span className={improved ? "font-medium text-emerald-700" : ""}>
           {delta > 0 ? "+" : ""}
           {delta}%
         </span>
       </div>
       {[
-        { name: "Before", value: before, tone: "bg-muted-foreground/40" },
+        { name: "Before", value: before, tone: "bg-foreground/25" },
         { name: "After", value: after, tone: "bg-primary" },
       ].map((bar) => (
         <div key={bar.name} className="flex items-center gap-3">
           <span className="w-11 text-xs text-muted-foreground">{bar.name}</span>
-          <div className="h-3 flex-1 overflow-hidden rounded bg-muted">
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
             <div
-              className={`h-full rounded ${bar.tone}`}
+              className={`h-full rounded-full ${bar.tone}`}
               style={{ width: `${(bar.value / max) * 100}%` }}
             />
           </div>
@@ -53,34 +54,33 @@ export function Numbers() {
   return (
     <Section
       id="numbers"
-      eyebrow="Measured results"
-      title="Find the bottleneck, fix it, re-measure"
-      intro="Recorded from this project's own load test and EXPLAIN ANALYZE runs on a local Docker Compose stack. Not synthetic marketing numbers."
+      title="Find the bottleneck, fix it, re-measure."
+      muted="Recorded from this project's own k6 load test and EXPLAIN ANALYZE runs on a local Docker Compose stack."
     >
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h3 className="font-semibold">Load test: worker concurrency 1 → 2</h3>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card className="p-6">
+          <h3 className="text-lg font-medium">Worker concurrency 1 → 2</h3>
           <p className="mt-1 text-xs text-muted-foreground">{LOAD_TEST.setup}</p>
-          <div className="mt-5 space-y-5">
+          <div className="mt-6 space-y-5">
             {LOAD_TEST.rows.map((row) => (
               <BarPair key={row.label} {...row} />
             ))}
           </div>
-          <p className="mt-5 text-sm text-muted-foreground">{LOAD_TEST.finding}</p>
-        </div>
+          <p className="mt-6 text-sm text-muted-foreground">{LOAD_TEST.finding}</p>
+        </Card>
 
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h3 className="font-semibold">Database index: {idxFactor}× faster</h3>
+        <Card className="p-6">
+          <h3 className="text-lg font-medium">Composite index: {idxFactor}× faster</h3>
           <p className="mt-1 text-xs text-muted-foreground">{INDEX_BENCH.query}</p>
-          <div className="mt-5 space-y-4">
+          <div className="mt-6 space-y-5">
             {[
               { ...INDEX_BENCH.before, name: "No index" },
-              { ...INDEX_BENCH.after, name: "Composite index" },
+              { ...INDEX_BENCH.after, name: "(user_id, created_at DESC)" },
             ].map((row) => (
               <div key={row.name}>
-                <div className="flex items-baseline justify-between">
+                <div className="flex items-baseline justify-between gap-3">
                   <span className="text-sm font-medium">{row.name}</span>
-                  <span className="font-mono text-2xl font-semibold">
+                  <span className="font-mono text-3xl font-light">
                     {row.ms}
                     <span className="text-sm text-muted-foreground"> ms</span>
                   </span>
@@ -89,11 +89,11 @@ export function Numbers() {
               </div>
             ))}
           </div>
-          <p className="mt-5 text-sm text-muted-foreground">
-            Read from Postgres query plans. A sequential scan plus sort became a
-            single index scan with no sort step.
+          <p className="mt-6 text-sm text-muted-foreground">
+            Read from Postgres query plans: a sequential scan plus sort became a
+            single index scan.
           </p>
-        </div>
+        </Card>
       </div>
     </Section>
   );

@@ -2,31 +2,24 @@ import type { ReactNode } from "react";
 
 export function Section({
   id,
-  eyebrow,
   title,
-  intro,
+  muted,
   children,
 }: {
   id: string;
-  eyebrow: string;
   title: string;
-  intro?: string;
+  muted?: string;
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-4 border-b border-border/60">
-      <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-20">
-        <p className="font-mono text-xs uppercase tracking-widest text-primary">
-          {eyebrow}
-        </p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-          {title}
+    <section id={id} className="scroll-mt-16 border-t border-border">
+      <div className="px-5 pt-14 sm:px-10 sm:pt-20">
+        <h2 className="max-w-3xl text-balance text-3xl font-normal leading-tight tracking-tight sm:text-[2.6rem]">
+          {title}{" "}
+          {muted && <span className="text-muted-foreground">{muted}</span>}
         </h2>
-        {intro && (
-          <p className="mt-3 max-w-2xl text-muted-foreground">{intro}</p>
-        )}
-        <div className="mt-8">{children}</div>
       </div>
+      <div className="px-5 pb-14 pt-10 sm:px-10 sm:pb-20">{children}</div>
     </section>
   );
 }

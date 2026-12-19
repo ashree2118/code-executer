@@ -30,25 +30,25 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0.002 247);
-  --foreground: oklch(0.21 0.02 255);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.02 255);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.02 255);
-  --primary: oklch(0.45 0.18 264);
-  --primary-foreground: oklch(0.98 0.01 255);
-  --secondary: oklch(0.96 0.01 255);
-  --secondary-foreground: oklch(0.28 0.03 255);
-  --muted: oklch(0.96 0.008 255);
-  --muted-foreground: oklch(0.52 0.02 255);
-  --accent: oklch(0.95 0.02 264);
-  --accent-foreground: oklch(0.28 0.05 264);
-  --destructive: oklch(0.55 0.22 25);
-  --border: oklch(0.9 0.01 255);
-  --input: oklch(0.9 0.01 255);
-  --ring: oklch(0.55 0.15 264);
+  --radius: 0.75rem;
+  --background: #fbf5ee;
+  --foreground: #231c17;
+  --card: #fffdfa;
+  --card-foreground: #231c17;
+  --popover: #fffdfa;
+  --popover-foreground: #231c17;
+  --primary: #dd5a2c;
+  --primary-foreground: #fffaf5;
+  --secondary: #f3e9dd;
+  --secondary-foreground: #3a2f27;
+  --muted: #f4ebe0;
+  --muted-foreground: #8a7d72;
+  --accent: #f8e6d8;
+  --accent-foreground: #7a2f12;
+  --destructive: #c4381d;
+  --border: #e9ddd0;
+  --input: #e2d4c5;
+  --ring: #dd5a2c;
 }
 
 .dark {
@@ -86,4 +86,37 @@
   #root {
     min-height: 100svh;
   }
+}
+
+/* Brand gradients (teal -> orange wash used behind product mockups) */
+.grad-hero {
+  background:
+    radial-gradient(55% 75% at 8% 18%, #9fd1d1 0%, transparent 62%),
+    radial-gradient(45% 70% at 92% 35%, #ff6a2b 0%, transparent 66%),
+    radial-gradient(60% 55% at 55% 105%, #ff7a35 0%, transparent 70%),
+    #f2b992;
+}
+.grad-sky {
+  background:
+    radial-gradient(70% 60% at 20% 0%, #5f93d6 0%, transparent 70%),
+    radial-gradient(70% 60% at 90% 100%, #d77f9a 0%, transparent 70%),
+    #b8a0c4;
+}
+.grad-peach {
+  background:
+    radial-gradient(70% 60% at 50% 0%, #f4d8b4 0%, transparent 70%),
+    radial-gradient(80% 60% at 20% 100%, #ff7a3d 0%, transparent 70%),
+    #f5b690;
+}
+.grad-teal {
+  background:
+    radial-gradient(70% 60% at 80% 0%, #7fc4c4 0%, transparent 70%),
+    radial-gradient(70% 60% at 10% 100%, #ffa062 0%, transparent 70%),
+    #c9c6a6;
+}
+.page-bg {
+  background:
+    radial-gradient(60% 40% at 0% 0%, #a9d4d2 0%, transparent 70%),
+    radial-gradient(50% 50% at 100% 100%, #ff7a3a 0%, transparent 70%),
+    #f7b690;
 }
