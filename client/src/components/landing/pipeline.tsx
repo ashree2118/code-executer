@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 function Mono({ children, caption }: { children: ReactNode; caption: string }) {
   return (
     <>
-      <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed text-foreground/80">
+      <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-lg sm:whitespace-pre sm:break-normal bg-muted p-3 font-mono text-xs leading-relaxed text-foreground/80">
         {children}
       </pre>
       <p className="mt-2 text-xs text-muted-foreground">{caption}</p>
@@ -90,7 +90,7 @@ export function Pipeline() {
       title="One submission, five hops."
       muted="From request to result, with output captured from the running stack."
     >
-      <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <ol className="top-24 hidden h-fit space-y-1 lg:sticky lg:block">
           {PIPELINE_STEPS.map((s, i) => (
             <li key={s.id}>
@@ -109,7 +109,7 @@ export function Pipeline() {
           ))}
         </ol>
 
-        <div className="space-y-10">
+        <div className="min-w-0 space-y-10">
           {PIPELINE_STEPS.map((s, i) => {
             const mock = MOCKS[s.id];
             return (
@@ -128,7 +128,7 @@ export function Pipeline() {
                 </p>
                 <p className="mt-1 font-mono text-xs text-muted-foreground">{s.source}</p>
                 <div className={cn("mt-5 rounded-2xl p-5 sm:p-8", mock.grad)}>
-                  <Card className="lift mx-auto max-w-lg p-4 shadow-xl shadow-black/10">
+                  <Card className="lift mx-auto w-full min-w-0 max-w-lg p-4 shadow-xl shadow-black/10">
                     {mock.node}
                   </Card>
                 </div>

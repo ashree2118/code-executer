@@ -24,7 +24,7 @@ function App() {
   }, []);
 
   return (
-    <div id="top" className="min-h-svh bg-background">
+    <div id="top" className="min-h-svh overflow-x-clip bg-background">
       <Nav />
       <div className="mx-auto max-w-6xl border-x border-border">
         <Hero live={live} />

@@ -64,7 +64,7 @@ export function Numbers() {
       title="Find the bottleneck, fix it, re-measure."
       muted="Recorded from this project's own runs on a local Docker Compose stack."
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="lift p-6">
           <h3 className="text-lg font-medium">Worker concurrency 1 → 2</h3>
           <p className="mt-1 text-xs text-muted-foreground">{LOAD_TEST.setup}</p>
@@ -106,7 +106,7 @@ export function Numbers() {
       <Card className="lift mt-5 p-6">
         <h3 className="text-lg font-medium">Result cache: submit latency, uncached vs cached</h3>
         <p className="mt-1 text-xs text-muted-foreground">{CACHE_BENCH.setup}</p>
-        <div className="mt-6 grid gap-5 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-3">
           {CACHE_BENCH.rows.map((r) => (
             <div key={r.label}>
               <p className="text-sm font-medium">{r.label}</p>

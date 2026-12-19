@@ -37,8 +37,8 @@ const COLUMNS = [
 export function Footer() {
   return (
     <footer className="border-t border-border bg-card/60">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:px-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div className="max-w-xs">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-5 py-12 sm:px-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div className="col-span-2 max-w-xs md:col-span-1">
           <a href="#top" className="flex items-center gap-2 text-lg font-medium">
             <Terminal className="h-5 w-5 text-primary" />
             Code Executer

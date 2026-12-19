@@ -40,7 +40,7 @@ export function LiveStrip({ live }: { live: LiveState }) {
         <Tile label="Served by" value={m?.instance ?? "—"} />
       </div>
       <h3 className="mt-14 text-lg font-medium">What's built</h3>
-      <ul className="mt-4 grid gap-x-10 sm:grid-cols-2">
+      <ul className="mt-4 grid grid-cols-1 gap-x-10 sm:grid-cols-2">
         {FEATURES.map((f) => (
           <li key={f.text} className="group flex items-start gap-3 border-t border-border py-3 text-sm">
             <div className="min-w-0">
