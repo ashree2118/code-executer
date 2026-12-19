@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import type { Duplex } from "node:stream";
 import express from "express";
 import { correlationMiddleware } from "./middleware/correlation.middleware.js";
+import { corsMiddleware } from "./middleware/cors.middleware.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware.js";
 import { rateLimitMiddleware } from "./middleware/rateLimit.middleware.js";
 import { shutdownMiddleware } from "./middleware/shutdown.middleware.js";
@@ -19,6 +20,7 @@ import {
 } from "./ws/submission.ws.js";
 
 const app = express();
+app.use(corsMiddleware);
 app.use(express.json());
 app.use(correlationMiddleware);
 app.use(shutdownMiddleware);
