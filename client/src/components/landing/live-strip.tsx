@@ -1,4 +1,5 @@
 import { Section } from "@/components/landing/section";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { FEATURES } from "@/lib/showcase-data";
 import type { LiveState } from "@/lib/use-live-metrics";
@@ -39,11 +40,17 @@ export function LiveStrip({ live }: { live: LiveState }) {
         />
         <Tile label="Served by" value={m?.instance ?? "—"} />
       </div>
-      <ul className="mt-12 grid gap-x-10 gap-y-3 sm:grid-cols-2">
+      <h3 className="mt-14 text-lg font-medium">What is implemented, and how much of it is verified</h3>
+      <ul className="mt-4 grid gap-x-10 sm:grid-cols-2">
         {FEATURES.map((f) => (
-          <li key={f} className="flex gap-3 border-t border-border pt-3 text-sm">
-            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-            {f}
+          <li key={f.text} className="flex items-start justify-between gap-3 border-t border-border py-3 text-sm">
+            <div className="min-w-0">
+              <p>{f.text}</p>
+              <p className="font-mono text-xs text-muted-foreground">{f.source}</p>
+            </div>
+            <Badge variant={f.evidence === "tested" ? "success" : "secondary"} className="shrink-0">
+              {f.evidence === "tested" ? "Tested" : "In code"}
+            </Badge>
           </li>
         ))}
       </ul>

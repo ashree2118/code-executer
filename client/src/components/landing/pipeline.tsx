@@ -1,18 +1,20 @@
-import { Check, Circle } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { Section } from "@/components/landing/section";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { PIPELINE_STEPS } from "@/lib/showcase-data";
+import { PIPELINE_STEPS, WORKER_LOG, WS_CAPTURE } from "@/lib/showcase-data";
 import { cn } from "@/lib/utils";
 
-function Mono({ children }: { children: ReactNode }) {
+function Mono({ children, caption }: { children: ReactNode; caption: string }) {
   return (
-    <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed text-foreground/80">
-      {children}
-    </pre>
+    <>
+      <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed text-foreground/80">
+        {children}
+      </pre>
+      <p className="mt-2 text-xs text-muted-foreground">{caption}</p>
+    </>
   );
 }
 
@@ -20,79 +22,43 @@ const MOCKS: Record<string, { grad: string; node: ReactNode }> = {
   submit: {
     grad: "grad-sky",
     node: (
-      <Mono>{`POST /api/submit
+      <Mono caption="Request and response shape, from the route handler.">{`POST /api/submit
 { "language": "python", "code": "print(6*7)" }
 
-→ 200  { "submissionId": "982d8aa9…" }   // ~50 ms
-  rate limit: Redis Lua sliding window
-  row saved: status = pending`}</Mono>
+→ { "submissionId": "…", "correlationId": "…" }`}</Mono>
     ),
   },
   queue: {
     grad: "grad-peach",
     node: (
-      <div className="space-y-2">
-        {[
-          ["Attempt 1", "failed", "retry in 1 s"],
-          ["Attempt 2", "failed", "retry in 2 s"],
-          ["Attempt 3", "failed", "→ dead-letter queue"],
-        ].map(([a, s, n]) => (
-          <div key={a} className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-xs">
-            <span className="font-medium">{a}</span>
-            <Badge variant="destructive">{s}</Badge>
-            <span className="text-muted-foreground">{n}</span>
-          </div>
-        ))}
-        <p className="text-xs text-muted-foreground">
-          Exponential backoff, then the submission is marked failed and the
-          client is notified.
-        </p>
-      </div>
+      <Mono caption="Job options as written in the code. Not yet exercised by a test.">{`submissionQueue.add(…, {
+  attempts: 3,
+  backoff: { type: "exponential", delay: 1000 },
+  removeOnFail: 50,
+})
+// exhausted → failed-submissions queue`}</Mono>
     ),
   },
   worker: {
     grad: "grad-teal",
     node: (
-      <ul className="space-y-2.5 text-sm">
-        {[
-          [true, "Claim row (SELECT … FOR UPDATE)"],
-          [true, "Cache lookup (SHA-256 of language + code)"],
-          [true, "Run in container"],
-          [false, "Persist result, publish to Redis"],
-        ].map(([done, label]) => (
-          <li key={String(label)} className="flex items-center gap-2.5">
-            {done ? (
-              <Check className="h-4 w-4 text-emerald-600" />
-            ) : (
-              <Circle className="h-4 w-4 text-muted-foreground" />
-            )}
-            <span className={done ? "" : "text-muted-foreground"}>{label}</span>
-          </li>
-        ))}
-      </ul>
+      <Mono caption="A real worker log line from this stack, trimmed.">{WORKER_LOG}</Mono>
     ),
   },
   sandbox: {
     grad: "grad-sky",
     node: (
-      <Mono>{`HostConfig {
-  Memory:      128 MB   MemorySwap: 128 MB
-  NanoCpus:    0.5 CPU  PidsLimit:  128
-  NetworkMode: "none"   CapDrop:    ["ALL"]
-  User:        "runner" no-new-privileges
-}
-timeout: 5 s → container killed`}</Mono>
+      <Mono caption="Container HostConfig as written in the code.">{`Memory:      128 MB   MemorySwap: 128 MB
+NanoCpus:    0.5 CPU  PidsLimit:  128
+NetworkMode: "none"   CapDrop:    ["ALL"]
+User:        "runner" no-new-privileges
+execution timeout: 5 s`}</Mono>
     ),
   },
   push: {
     grad: "grad-peach",
     node: (
-      <Mono>{`worker  → PUBLISH result:982d8aa9
-api-1   ← message  (no socket here, ignore)
-api-2   ← message  (owns socket → send, close)
-api-3   ← message  (no socket here, ignore)
-
-ws: { "type": "result", "stdout": "42\\n" }`}</Mono>
+      <Mono caption="Captured from a real run through the local stack.">{WS_CAPTURE}</Mono>
     ),
   },
 };
@@ -121,7 +87,7 @@ export function Pipeline() {
     <Section
       id="how"
       title="One submission, five hops."
-      muted="The API answers immediately and the result arrives by push, so a slow run never blocks a request."
+      muted="Each step says what is tested and what is only implemented so far."
     >
       <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <ol className="top-24 hidden h-fit space-y-1 lg:sticky lg:block">
@@ -154,10 +120,14 @@ export function Pipeline() {
                   <Badge variant="outline" className="bg-card">
                     {s.tech}
                   </Badge>
+                  <Badge variant={s.evidence === "tested" ? "success" : "secondary"}>
+                    {s.evidence === "tested" ? "Tested" : "In code, not tested"}
+                  </Badge>
                 </div>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                   {s.body}
                 </p>
+                <p className="mt-1 font-mono text-xs text-muted-foreground">{s.source}</p>
                 <div className={cn("mt-5 rounded-2xl p-5 sm:p-8", mock.grad)}>
                   <Card className="mx-auto max-w-lg p-4 shadow-xl shadow-black/10">
                     {mock.node}

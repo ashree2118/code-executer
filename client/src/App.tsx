@@ -41,8 +41,7 @@ function App() {
         <Sandbox />
         <LiveStrip live={live} />
         <footer className="border-t border-border px-5 py-6 text-xs text-muted-foreground sm:px-10">
-          Results marked “recorded” come from this project's own benchmarks on a
-          local Docker Compose stack. Live tiles read the running backend.
+          “Tested” means reproduced on a local Docker Compose stack; the numbers are copied from those runs. “In code” means implemented in the named file but not yet measured or exercised. Live tiles read the running backend and show dashes when it is offline.
         </footer>
       </div>
     </div>

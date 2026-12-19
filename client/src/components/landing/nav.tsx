@@ -14,7 +14,7 @@ export function Nav() {
   return (
     <>
       <div className="bg-foreground px-4 py-2.5 text-center text-xs font-medium text-background sm:text-sm">
-        Queue · Sandbox · WebSockets · 3 replicas
+        Job queue · Docker sandbox · WebSocket push
         <a
           href="https://github.com/ashree2118/code-executer"
           className="ml-2 inline-flex items-center gap-1 underline-offset-4 hover:underline"

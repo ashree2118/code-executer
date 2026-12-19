@@ -1,6 +1,6 @@
 import { Section } from "@/components/landing/section";
 import { Card } from "@/components/ui/card";
-import { INDEX_BENCH, LOAD_TEST } from "@/lib/showcase-data";
+import { CACHE_BENCH, INDEX_BENCH, LOAD_TEST } from "@/lib/showcase-data";
 
 function BarPair({
   label,
@@ -55,7 +55,7 @@ export function Numbers() {
     <Section
       id="numbers"
       title="Find the bottleneck, fix it, re-measure."
-      muted="Recorded from this project's own k6 load test and EXPLAIN ANALYZE runs on a local Docker Compose stack."
+      muted="Recorded from this project's own runs on a local Docker Compose stack. Not a hosted environment."
     >
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-6">
@@ -95,6 +95,25 @@ export function Numbers() {
           </p>
         </Card>
       </div>
+
+      <Card className="mt-5 p-6">
+        <h3 className="text-lg font-medium">Result cache: submit latency, uncached vs cached</h3>
+        <p className="mt-1 text-xs text-muted-foreground">{CACHE_BENCH.setup}</p>
+        <div className="mt-6 grid gap-5 sm:grid-cols-3">
+          {CACHE_BENCH.rows.map((r) => (
+            <div key={r.label}>
+              <p className="text-sm font-medium">{r.label}</p>
+              <p className="mt-2 font-mono text-sm text-muted-foreground">
+                {r.uncached.toFixed(1)} ms <span className="text-xs">uncached</span>
+              </p>
+              <p className="font-mono text-2xl font-light">
+                {r.cached.toFixed(1)} ms <span className="text-xs text-muted-foreground">cached</span>
+              </p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-6 text-sm text-muted-foreground">{CACHE_BENCH.note}</p>
+      </Card>
     </Section>
   );
 }

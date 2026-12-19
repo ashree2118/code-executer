@@ -18,9 +18,7 @@ export function Hero({ live }: { live: LiveState }) {
           Safely, at scale.
         </h1>
         <p className="mt-6 max-w-xl text-base text-muted-foreground sm:text-lg">
-          A distributed execution engine. Submissions go through a queue, run
-          in locked-down Docker sandboxes across several workers, and come
-          back over a WebSocket. Everything here is measured.
+          A code-execution service built on a job queue, Docker sandboxes and WebSocket push. This page separates what has been tested, with the numbers, from what is only implemented so far.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button asChild size="lg">
@@ -35,8 +33,7 @@ export function Hero({ live }: { live: LiveState }) {
           </Button>
         </div>
         <p className="mt-8 text-sm text-muted-foreground">
-          Load-tested at 100 concurrent users: no failed requests, and an
-          indexed query that went from 12 ms to 0.12 ms.
+          Load test, 100 virtual users: 0% failed HTTP requests. Indexed query: 12.06 ms to 0.12 ms.
         </p>
       </div>
     </section>
