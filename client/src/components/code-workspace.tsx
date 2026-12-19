@@ -1,5 +1,5 @@
 import { Loader2, Play, RotateCcw, Terminal } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ import { DEFAULT_CODE, LANGUAGES } from "@/lib/languages";
 import type { Language, RunResult, SubmissionStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type RunState = "idle" | "running" | "done" | "failed";
+export type RunState = "idle" | "running" | "done" | "failed";
 
 const STATUS_LABELS: Record<SubmissionStatus, string> = {
   pending: "Queued",
@@ -34,7 +34,13 @@ const STATUS_LABELS: Record<SubmissionStatus, string> = {
   failed: "Failed",
 };
 
-export function CodeWorkspace({ embedded = false }: { embedded?: boolean }) {
+export function CodeWorkspace({
+  embedded = false,
+  onRunState,
+}: {
+  embedded?: boolean;
+  onRunState?: (state: RunState, status: string | null) => void;
+}) {
   const [language, setLanguage] = useState<Language>("javascript");
   const [code, setCode] = useState(DEFAULT_CODE.javascript);
   const [stdin, setStdin] = useState("");
@@ -44,6 +50,10 @@ export function CodeWorkspace({ embedded = false }: { embedded?: boolean }) {
   const [executionStatus, setExecutionStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cached, setCached] = useState(false);
+
+  useEffect(() => {
+    onRunState?.(runState, executionStatus);
+  }, [runState, executionStatus, onRunState]);
 
   const statusBadge = useMemo(() => {
     switch (runState) {

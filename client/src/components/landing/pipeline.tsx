@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
+import { Reveal } from "@/components/landing/reveal";
 import { Section } from "@/components/landing/section";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -112,7 +113,8 @@ export function Pipeline() {
           {PIPELINE_STEPS.map((s, i) => {
             const mock = MOCKS[s.id];
             return (
-              <article key={s.id} id={`step-${s.id}`} className="scroll-mt-24">
+              <Reveal key={s.id}>
+              <article id={`step-${s.id}`} className="scroll-mt-24">
                 <div className="flex flex-wrap items-center gap-3">
                   <h3 className="text-2xl font-normal tracking-tight">
                     {i + 1}. {s.title}
@@ -129,11 +131,12 @@ export function Pipeline() {
                 </p>
                 <p className="mt-1 font-mono text-xs text-muted-foreground">{s.source}</p>
                 <div className={cn("mt-5 rounded-2xl p-5 sm:p-8", mock.grad)}>
-                  <Card className="mx-auto max-w-lg p-4 shadow-xl shadow-black/10">
+                  <Card className="lift mx-auto max-w-lg p-4 shadow-xl shadow-black/10">
                     {mock.node}
                   </Card>
                 </div>
               </article>
+              </Reveal>
             );
           })}
         </div>

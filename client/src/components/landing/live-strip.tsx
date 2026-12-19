@@ -6,7 +6,7 @@ import type { LiveState } from "@/lib/use-live-metrics";
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <Card className="p-4">
+    <Card className="lift p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 font-mono text-2xl font-light">{value}</p>
     </Card>
@@ -43,7 +43,7 @@ export function LiveStrip({ live }: { live: LiveState }) {
       <h3 className="mt-14 text-lg font-medium">What is implemented, and how much of it is verified</h3>
       <ul className="mt-4 grid gap-x-10 sm:grid-cols-2">
         {FEATURES.map((f) => (
-          <li key={f.text} className="flex items-start justify-between gap-3 border-t border-border py-3 text-sm">
+          <li key={f.text} className="group flex items-start justify-between gap-3 border-t border-border py-3 text-sm">
             <div className="min-w-0">
               <p>{f.text}</p>
               <p className="font-mono text-xs text-muted-foreground">{f.source}</p>

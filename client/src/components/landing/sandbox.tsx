@@ -13,7 +13,7 @@ export function Sandbox() {
       muted="Every run is a throwaway container. These are the limits, and what happened when they were attacked on the local stack."
     >
       <div className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
-        <Card className="p-6">
+        <Card className="lift p-6">
           <h3 className="text-lg font-medium">Per-run limits</h3>
           <ul className="mt-4 space-y-2.5">
             {SANDBOX_LIMITS.map((limit) => (
@@ -24,7 +24,7 @@ export function Sandbox() {
             ))}
           </ul>
         </Card>
-        <Card className="p-6">
+        <Card className="lift p-6">
           <h3 className="text-lg font-medium">Attacks the project ran on itself</h3>
           <ul className="mt-4 divide-y divide-border">
             {SANDBOX_TESTS.map((t) => (

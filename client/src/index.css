@@ -120,3 +120,88 @@
     radial-gradient(50% 50% at 100% 100%, #ff7a3a 0%, transparent 70%),
     #f7b690;
 }
+
+/* Motion: one easing curve, exponential ease-out. */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.8s var(--ease-out),
+    transform 0.8s var(--ease-out);
+}
+.reveal[data-in="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  opacity: 0;
+  animation: rise 0.9s var(--ease-out) forwards;
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    background-position: 0% 0%, 100% 0%, 50% 100%, 0 0;
+  }
+  50% {
+    background-position: 6% 10%, 94% 8%, 46% 94%, 0 0;
+  }
+}
+.grad-hero {
+  background-size: 140% 140%, 140% 140%, 140% 140%, auto;
+  animation: drift 16s ease-in-out infinite;
+}
+
+.lift {
+  transition:
+    transform 0.35s var(--ease-out),
+    box-shadow 0.35s var(--ease-out);
+}
+.lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px -14px rgb(60 30 10 / 0.25);
+}
+
+.bar-fill {
+  transform-origin: left;
+  transition: transform 1.1s var(--ease-out);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal,
+  .rise {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+  .grad-hero {
+    animation: none;
+  }
+  .lift,
+  .bar-fill {
+    transition: none;
+  }
+}
