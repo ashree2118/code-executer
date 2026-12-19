@@ -12,8 +12,8 @@ export const PIPELINE_STEPS = [
     id: "queue",
     title: "Queue",
     tech: "BullMQ · Redis",
-    source: "server/src/routes/route.ts, workers/submission.worker.ts",
-    body: "Jobs are enqueued with 3 attempts and exponential backoff starting at 1 s. A job that exhausts its attempts moves to a failed-submissions queue and its submission is marked failed.",
+    source: "server/src/routes/route.ts",
+    body: "Jobs go onto a BullMQ queue in Redis. Requests from the UI are given priority over everything else, and three worker containers consume the queue, two jobs each at a time.",
   },
   {
     id: "worker",
@@ -116,7 +116,7 @@ export const WORKER_LOG = `{"level":30,"service":"code-executer",
  "jobId":"16","status":"processing","msg":"worker job started"}`;
 
 export const FEATURES: { text: string; source: string }[] = [
-  { text: "Job queue with retries, backoff and a dead-letter queue", source: "routes/route.ts" },
+  { text: "Priority job queue on BullMQ and Redis", source: "routes/route.ts" },
   { text: "Docker sandbox per run", source: "docker-service.ts" },
   { text: "WebSocket result push over Redis pub/sub", source: "submission-result.subscriber.ts" },
   { text: "Heartbeats and client reconnect with backoff", source: "ws/websocket-heartbeat.ts" },

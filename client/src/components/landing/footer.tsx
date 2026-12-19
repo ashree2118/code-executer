@@ -10,6 +10,7 @@ const COLUMNS = [
     links: [
       ["#playground", "Playground"],
       ["#how", "How it works"],
+      ["#watch", "Watch it work"],
       ["#numbers", "Results"],
       ["#sandbox", "Sandbox"],
       ["#live", "Live system"],

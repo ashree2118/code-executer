@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 const LINKS = [
   ["playground", "Playground"],
   ["how", "How it works"],
+  ["watch", "Watch it work"],
   ["numbers", "Results"],
   ["sandbox", "Sandbox"],
   ["live", "Live"],
@@ -31,7 +32,7 @@ export function Nav() {
             <Terminal className="h-5 w-5 text-primary" />
             Code Executer
           </a>
-          <nav className="hidden gap-7 text-sm text-foreground/80 md:flex">
+          <nav className="hidden gap-5 text-sm lg:gap-7 text-foreground/80 md:flex">
             {LINKS.map(([id, label]) => (
               <a
                 key={id}

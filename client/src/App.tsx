@@ -10,6 +10,7 @@ import { Nav } from "@/components/landing/nav";
 import { Numbers } from "@/components/landing/numbers";
 import { Pipeline } from "@/components/landing/pipeline";
 import { Sandbox } from "@/components/landing/sandbox";
+import { WatchSection } from "@/components/landing/watch/watch-section";
 import { StackStrip } from "@/components/landing/stack-strip";
 import { useLiveMetrics } from "@/lib/use-live-metrics";
 
@@ -59,6 +60,7 @@ function App() {
 
         <StackStrip />
         <Pipeline />
+        <WatchSection />
         <Numbers />
         <Sandbox />
         <LiveStrip live={live} />

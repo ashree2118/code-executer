@@ -32,12 +32,11 @@ const MOCKS: Record<string, { grad: string; node: ReactNode }> = {
   queue: {
     grad: "grad-peach",
     node: (
-      <Mono caption="Job options from the route handler.">{`submissionQueue.add(…, {
-  attempts: 3,
-  backoff: { type: "exponential", delay: 1000 },
+      <Mono caption="Job options from the route handler.">{`submissionQueue.add("execute-submission", data, {
+  priority: x-interactive ? 1 : 10,
+  removeOnComplete: 100,
   removeOnFail: 50,
-})
-// exhausted → failed-submissions queue`}</Mono>
+})`}</Mono>
     ),
   },
   worker: {
