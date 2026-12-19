@@ -102,8 +102,15 @@ export async function createContainer({
     User: "runner",
     HostConfig: {
       Memory: 128 * 1024 * 1024,
+      // Same value as Memory disables swap, so the 128 MB cap is a hard cap.
+      MemorySwap: 128 * 1024 * 1024,
       NanoCpus: 500000000,
+      // Caps process/thread count so fork bombs can't exhaust host PIDs.
+      // Generous enough for javac/JVM thread usage.
+      PidsLimit: 128,
       NetworkMode: "none",
+      CapDrop: ["ALL"],
+      SecurityOpt: ["no-new-privileges"],
       AutoRemove: false,
     },
   });
