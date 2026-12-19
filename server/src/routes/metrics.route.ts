@@ -10,6 +10,7 @@ import {
   queueDepth,
   submissionsTotal,
 } from "../metrics/prometheus.js";
+import { instanceId } from "../lib/instance.js";
 import { submissionQueue } from "../queue/submission.queue.js";
 
 const router = Router();
@@ -42,6 +43,7 @@ router.get("/runtime", async (_req, res) => {
 
     res.json({
       timestamp: new Date().toISOString(),
+      instance: instanceId,
       workerConcurrency: Number(process.env.WORKER_CONCURRENCY ?? 1),
       pool: getPoolMetrics(),
       queue: {

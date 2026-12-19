@@ -5,14 +5,14 @@ import type {
   SubmissionStatus,
   WebSocketMessage,
 } from "@/lib/types";
+import {
+  apiUrl,
+  assertApiConfigured,
+  getWebSocketUrl,
+} from "@/lib/config";
 
 function createCorrelationId(): string {
   return crypto.randomUUID();
-}
-
-function getWsUrl(submissionId: string): string {
-  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${protocol}//${window.location.host}/ws/${submissionId}`;
 }
 
 export async function submitCode(input: {
@@ -20,9 +20,11 @@ export async function submitCode(input: {
   code: string;
   stdin: string;
 }): Promise<SubmitResponse> {
+  assertApiConfigured();
+
   const correlationId = createCorrelationId();
 
-  const response = await fetch("/api/submit", {
+  const response = await fetch(apiUrl("/api/submit"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -41,7 +43,7 @@ export async function submitCode(input: {
 }
 
 export async function getSubmission(id: string): Promise<Submission> {
-  const response = await fetch(`/api/submission/${id}`, {
+  const response = await fetch(apiUrl(`/api/submission/${id}`), {
     headers: {
       "X-Correlation-Id": createCorrelationId(),
     },
@@ -59,7 +61,7 @@ function waitForWebSocketResult(
   timeoutMs = 60_000
 ): Promise<RunResult> {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(getWsUrl(submissionId));
+    const ws = new WebSocket(getWebSocketUrl(submissionId));
     let settled = false;
 
     const finish = (handler: () => void) => {

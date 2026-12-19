@@ -52,7 +52,7 @@ API instance (Redis subscriber)
 
 **Stateless API + sticky WebSockets.** HTTP requests can hit any API instance. WebSocket connections are in-process, so Nginx uses `ip_hash` and results are delivered via Redis Pub/Sub to the instance holding the connection.
 
-**Docker-per-submission isolation.** Each run gets its own container: 128 MB RAM, 0.5 CPU, read-only rootfs, no network. Trade isolation for startup overhead (~2 s/job).
+**Docker-per-submission isolation.** Each run gets its own container: 128 MB RAM (no swap), 0.5 CPU, 128 pids, no network, non-root, all capabilities dropped. Trade isolation for startup overhead (~2 s/job).
 
 **Transactional status transitions.** `SELECT FOR UPDATE` prevents double-processing when workers retry or scale out.
 

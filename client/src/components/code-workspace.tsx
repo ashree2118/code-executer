@@ -108,14 +108,14 @@ export function CodeWorkspace() {
   }
 
   return (
-    <div className="mx-auto flex min-h-svh w-full max-w-7xl flex-col gap-4 p-4 sm:gap-6 sm:p-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 sm:gap-6 sm:p-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Terminal className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Code Executer
-            </h1>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Playground
+            </h2>
           </div>
           <p className="text-sm text-muted-foreground sm:text-base">
             Write code, run it in an isolated container, and see the output in
