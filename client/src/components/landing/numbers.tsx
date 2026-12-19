@@ -62,7 +62,7 @@ export function Numbers() {
     <Section
       id="numbers"
       title="Find the bottleneck, fix it, re-measure."
-      muted="Recorded from this project's own runs on a local Docker Compose stack."
+      muted="Recorded on a local Docker Compose stack."
     >
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="lift p-6">
@@ -97,8 +97,7 @@ export function Numbers() {
             ))}
           </div>
           <p className="mt-6 text-sm text-muted-foreground">
-            Read from Postgres query plans: a sequential scan plus sort became a
-            single index scan.
+            A sequential scan plus sort became one index scan.
           </p>
         </Card>
       </div>

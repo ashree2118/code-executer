@@ -6,47 +6,47 @@ export const PIPELINE_STEPS = [
     title: "Submit",
     tech: "Express · Postgres",
     source: "server/src/routes/route.ts",
-    body: "POST /api/submit saves a row with status pending, enqueues a job and returns a submissionId without waiting for execution. Submit latency over 50 requests: p50 29 ms.",
+    body: "Saves a pending row, queues a job and replies at once. Submit p50: 29 ms.",
   },
   {
     id: "queue",
     title: "Queue",
     tech: "BullMQ · Redis",
     source: "server/src/routes/route.ts",
-    body: "Jobs go onto a BullMQ queue in Redis. Requests from the UI are given priority over everything else, and three worker containers consume the queue, two jobs each at a time.",
+    body: "A BullMQ job in Redis. Requests from the UI jump the line.",
   },
   {
     id: "worker",
     title: "Worker",
     tech: "3 worker containers",
     source: "server/src/workers/submission.worker.ts",
-    body: "Three worker containers consume the queue, two jobs each at a time. Status updates take a row lock (SELECT … FOR UPDATE), the result cache is checked before running, and every job logs with the request's correlation ID, shown below.",
+    body: "Three workers, two jobs each. Lock the row, check the cache, run the code.",
   },
   {
     id: "sandbox",
     title: "Sandbox",
     tech: "Docker per run",
     source: "server/src/services/docker-service.ts",
-    body: "Every run is a throwaway container with the limits below. Fork bombs, a 4 GB allocation and an infinite loop were run against it; results are in the Sandbox section.",
+    body: "A throwaway container with hard limits. Attacks are in the Sandbox section.",
   },
   {
     id: "push",
     title: "Push",
     tech: "Redis pub/sub · WebSocket",
     source: "server/src/ws, services/submission-result.subscriber.ts",
-    body: "The worker publishes the result over Redis pub/sub and the API replica holding the client's socket pushes it. Servers ping every 30 s, and the client reconnects with exponential backoff (1 s, 2 s, 4 s … up to 30 s). A real capture is below.",
+    body: "The worker publishes the result. The replica holding your socket sends it.",
   },
 ];
 
 export const LOAD_TEST = {
-  setup: "k6 · 100 VUs · 3 min · 40% submit / 60% poll · 3 API + 3 workers (from ARCHITECTURE.md)",
+  setup: "k6 · 100 virtual users · 3 min · 3 API + 3 workers",
   rows: [
     { label: "Peak parallel executions", before: 3, after: 6, unit: "", lowerIsBetter: false },
     { label: "Submit p95", before: 143, after: 75, unit: "ms", lowerIsBetter: true },
     { label: "Status p95", before: 107, after: 37, unit: "ms", lowerIsBetter: true },
   ],
   finding:
-    "Worker throughput was the first bottleneck: pool waiting stayed at 0 and Redis stayed under 10 MB. Raising WORKER_CONCURRENCY from 1 to 2 doubled parallel executions. Peak queue depth barely moved (6,510 → 6,243), so the backlog was not cleared. The project's own notes call the p95 drop a side effect, not the goal.",
+    "Workers were the bottleneck, not the API, Postgres or Redis. Doubling concurrency doubled parallel runs; queue depth barely moved.",
 };
 
 export const INDEX_BENCH = {
@@ -62,7 +62,7 @@ export const CACHE_BENCH = {
     { label: "p95", uncached: 774.03, cached: 65.16 },
     { label: "p99", uncached: 800.55, cached: 75.12 },
   ],
-  note: "Latency of the submit request. The median barely changes; the benefit is in the tail, because a cache hit skips the queue and Docker.",
+  note: "Submit latency. The median barely moves; the gain is in the tail, where hits skip the queue and Docker.",
 };
 
 export const SANDBOX_LIMITS = [
@@ -95,7 +95,7 @@ export const SANDBOX_TESTS = [
   {
     name: "Infinite loop",
     result: "Killed, marked failed",
-    detail: "Submission status failed about 7 s after submit, including container startup",
+    detail: "Marked failed after about 7 s, startup included",
   },
   {
     name: "Compile + run Java",

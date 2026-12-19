@@ -18,7 +18,7 @@ export function Hero({ live }: { live: LiveState }) {
           Safely, at scale.
         </h1>
         <p style={{ animationDelay: "200ms" }} className="rise mt-6 max-w-xl text-base text-muted-foreground sm:text-lg">
-          A code-execution service built on a job queue, Docker sandboxes and WebSocket push. Run code below, then see how it works and how it performed under load.
+          Run code in isolated Docker sandboxes, queued across workers and pushed back over a WebSocket.
         </p>
         <div style={{ animationDelay: "310ms" }} className="rise mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button asChild size="lg">
@@ -33,7 +33,7 @@ export function Hero({ live }: { live: LiveState }) {
           </Button>
         </div>
         <p style={{ animationDelay: "420ms" }} className="rise mt-8 text-sm text-muted-foreground">
-          Load test, 100 virtual users: 0% failed HTTP requests. Indexed query: 12.06 ms to 0.12 ms.
+          100 virtual users, 0% failed requests. Indexed query: 12 ms to 0.12 ms.
         </p>
       </div>
     </section>

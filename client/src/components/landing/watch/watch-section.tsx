@@ -32,27 +32,27 @@ export function WatchSection() {
     <Section
       id="watch"
       title="Watch it work."
-      muted="Three diagrams of how a submission really executes. Click any step, press play, or break things on purpose. Each one mirrors the code and names the file."
+      muted="Click a step, press play, or break things on purpose."
     >
       <div className="space-y-14">
         <Diagram
           n={1}
           title="From click to result"
-          intro="One submission, nine steps, across the browser, API, Redis, a worker, Docker and Postgres."
+          intro="Nine steps from the browser to the result."
         >
           <EndToEnd />
         </Diagram>
         <Diagram
           n={2}
           title="Break it on purpose"
-          intro="The same pipeline under six conditions. The status strip shows what the database row says at each step."
+          intro="Six conditions. The strip shows the row's status."
         >
           <Scenarios />
         </Diagram>
         <Diagram
           n={3}
           title="Which replica pushes the result?"
-          intro="Three API replicas, one WebSocket. Pick where the socket lands, then play."
+          intro="Pick where the socket lands, then play."
         >
           <Replicas />
         </Diagram>

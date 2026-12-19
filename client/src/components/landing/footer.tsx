@@ -45,8 +45,7 @@ export function Footer() {
             Code Executer
           </a>
           <p className="mt-3 text-sm text-muted-foreground">
-            A distributed code-execution service: job queue, Docker sandboxes
-            and WebSocket result push.
+            Run code in Docker sandboxes behind a job queue.
           </p>
           <Button
             asChild
@@ -87,7 +86,7 @@ export function Footer() {
 
       <div className="border-t border-border">
         <p className="mx-auto max-w-6xl px-5 py-5 text-xs leading-relaxed text-muted-foreground sm:px-10">
-          Benchmark figures were recorded on a local Docker Compose stack. Live tiles read the running backend and show dashes when it is offline.
+          Benchmarks were recorded on a local Docker Compose stack.
         </p>
       </div>
     </footer>

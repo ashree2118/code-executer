@@ -87,7 +87,7 @@ export function Pipeline() {
     <Section
       id="how"
       title="One submission, five hops."
-      muted="From request to result, with output captured from the running stack."
+      muted="Captured from the running stack."
     >
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <ol className="top-24 hidden h-fit space-y-1 lg:sticky lg:block">

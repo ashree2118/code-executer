@@ -10,7 +10,7 @@ export function Sandbox() {
     <Section
       id="sandbox"
       title="Hostile code is the expected input."
-      muted="Every run is a throwaway container. These are the limits, and what happened when they were attacked on the local stack."
+      muted="Every run is a throwaway container."
     >
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[0.85fr_1.15fr]">
         <Card className="lift p-6">

@@ -21,8 +21,8 @@ export function LiveStrip({ live }: { live: LiveState }) {
       title={m ? "What the backend is doing right now." : "Live metrics appear here."}
       muted={
         m
-          ? "Polled from /api/metrics/runtime every 3 seconds."
-          : "The backend is offline, so there is nothing to poll. When it's up, these tiles show the real queue, workers and the replica serving you."
+          ? "Polled every 3 seconds."
+          : "Backend offline. Tiles fill in when it is up."
       }
     >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
