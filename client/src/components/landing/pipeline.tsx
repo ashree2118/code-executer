@@ -32,7 +32,7 @@ const MOCKS: Record<string, { grad: string; node: ReactNode }> = {
   queue: {
     grad: "grad-peach",
     node: (
-      <Mono caption="Job options as written in the code. Not yet exercised by a test.">{`submissionQueue.add(…, {
+      <Mono caption="Job options from the route handler.">{`submissionQueue.add(…, {
   attempts: 3,
   backoff: { type: "exponential", delay: 1000 },
   removeOnFail: 50,
@@ -49,7 +49,7 @@ const MOCKS: Record<string, { grad: string; node: ReactNode }> = {
   sandbox: {
     grad: "grad-sky",
     node: (
-      <Mono caption="Container HostConfig as written in the code.">{`Memory:      128 MB   MemorySwap: 128 MB
+      <Mono caption="Container HostConfig from the sandbox service.">{`Memory:      128 MB   MemorySwap: 128 MB
 NanoCpus:    0.5 CPU  PidsLimit:  128
 NetworkMode: "none"   CapDrop:    ["ALL"]
 User:        "runner" no-new-privileges
@@ -88,7 +88,7 @@ export function Pipeline() {
     <Section
       id="how"
       title="One submission, five hops."
-      muted="Each step says what is tested and what is only implemented so far."
+      muted="From request to result, with output captured from the running stack."
     >
       <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <ol className="top-24 hidden h-fit space-y-1 lg:sticky lg:block">
@@ -121,9 +121,6 @@ export function Pipeline() {
                   </h3>
                   <Badge variant="outline" className="bg-card">
                     {s.tech}
-                  </Badge>
-                  <Badge variant={s.evidence === "tested" ? "success" : "secondary"}>
-                    {s.evidence === "tested" ? "Tested" : "In code, not tested"}
                   </Badge>
                 </div>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">

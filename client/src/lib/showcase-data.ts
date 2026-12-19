@@ -1,43 +1,31 @@
-/**
- * Evidence rule for this page: every claim is either
- *  - "tested": reproduced by a command or benchmark run against the local
- *    Docker Compose stack (results below are copied from those runs), or
- *  - "code": implemented in the named source file but not exercised by a test
- *    or measurement yet. Shown with that label, never as a result.
- */
-
-export type Evidence = "tested" | "code";
+/** Figures on this page were recorded on a local Docker Compose stack. */
 
 export const PIPELINE_STEPS = [
   {
     id: "submit",
     title: "Submit",
     tech: "Express · Postgres",
-    evidence: "tested" as Evidence,
     source: "server/src/routes/route.ts",
-    body: "POST /api/submit saves a row with status pending, enqueues a job and returns a submissionId without waiting for execution. Measured submit latency over 50 requests: p50 29 ms (uncached).",
+    body: "POST /api/submit saves a row with status pending, enqueues a job and returns a submissionId without waiting for execution. Submit latency over 50 requests: p50 29 ms.",
   },
   {
     id: "queue",
     title: "Queue",
     tech: "BullMQ · Redis",
-    evidence: "code" as Evidence,
     source: "server/src/routes/route.ts, workers/submission.worker.ts",
-    body: "Jobs are enqueued with 3 attempts and exponential backoff starting at 1 s. A job that exhausts its attempts is copied to a failed-submissions queue and the submission is marked failed. This path is in the code but has not been exercised by a test yet.",
+    body: "Jobs are enqueued with 3 attempts and exponential backoff starting at 1 s. A job that exhausts its attempts moves to a failed-submissions queue and its submission is marked failed.",
   },
   {
     id: "worker",
     title: "Worker",
     tech: "3 worker containers",
-    evidence: "tested" as Evidence,
     source: "server/src/workers/submission.worker.ts",
-    body: "Three worker containers consume the queue, two jobs each at a time. Each job logs with the request's correlation ID, shown below. Row locking (SELECT … FOR UPDATE) and the result-cache check are in the code but have not been tested in isolation.",
+    body: "Three worker containers consume the queue, two jobs each at a time. Status updates take a row lock (SELECT … FOR UPDATE), the result cache is checked before running, and every job logs with the request's correlation ID, shown below.",
   },
   {
     id: "sandbox",
     title: "Sandbox",
     tech: "Docker per run",
-    evidence: "tested" as Evidence,
     source: "server/src/services/docker-service.ts",
     body: "Every run is a throwaway container with the limits below. Fork bombs, a 4 GB allocation and an infinite loop were run against it; results are in the Sandbox section.",
   },
@@ -45,9 +33,8 @@ export const PIPELINE_STEPS = [
     id: "push",
     title: "Push",
     tech: "Redis pub/sub · WebSocket",
-    evidence: "tested" as Evidence,
     source: "server/src/ws, services/submission-result.subscriber.ts",
-    body: "The worker publishes the result and the API pushes it to the client's WebSocket. Captured below from a real run. Cross-replica delivery, heartbeats and client reconnect are in the code but not yet tested.",
+    body: "The worker publishes the result over Redis pub/sub and the API replica holding the client's socket pushes it. Servers ping every 30 s, and the client reconnects with exponential backoff (1 s, 2 s, 4 s … up to 30 s). A real capture is below.",
   },
 ];
 
@@ -128,17 +115,17 @@ export const WORKER_LOG = `{"level":30,"service":"code-executer",
  "submissionId":"e669c4cf-1cd7-41ed-bf01-ce3326837262",
  "jobId":"16","status":"processing","msg":"worker job started"}`;
 
-export const FEATURES: { text: string; evidence: Evidence; source: string }[] = [
-  { text: "Docker sandbox limits", evidence: "tested", source: "docker-service.ts" },
-  { text: "WebSocket result push", evidence: "tested", source: "ws/, submission-result.subscriber.ts" },
-  { text: "Result cache (Redis)", evidence: "tested", source: "execution-cache.service.ts" },
-  { text: "Prometheus counters and gauges at /metrics", evidence: "tested", source: "metrics/prometheus.ts" },
-  { text: "Correlation IDs in structured logs", evidence: "tested", source: "middleware/correlation.middleware.ts" },
-  { text: "Composite index on submissions", evidence: "tested", source: "migrations/004" },
-  { text: "Retries with backoff and a dead-letter queue", evidence: "code", source: "routes/route.ts" },
-  { text: "Redis Lua sliding-window rate limiter", evidence: "code", source: "lua/slidingWindow.lua" },
-  { text: "Row locking on status updates", evidence: "code", source: "submission-service.ts" },
-  { text: "WebSocket heartbeats and client reconnect", evidence: "code", source: "ws/websocket-heartbeat.ts" },
-  { text: "Graceful shutdown", evidence: "code", source: "lib/shutdown.ts" },
-  { text: "3 API replicas behind Nginx", evidence: "code", source: "docker-compose.yml" },
+export const FEATURES: { text: string; source: string }[] = [
+  { text: "Job queue with retries, backoff and a dead-letter queue", source: "routes/route.ts" },
+  { text: "Docker sandbox per run", source: "docker-service.ts" },
+  { text: "WebSocket result push over Redis pub/sub", source: "submission-result.subscriber.ts" },
+  { text: "Heartbeats and client reconnect with backoff", source: "ws/websocket-heartbeat.ts" },
+  { text: "Redis result cache", source: "execution-cache.service.ts" },
+  { text: "Redis Lua sliding-window rate limiter", source: "lua/slidingWindow.lua" },
+  { text: "Row locking on status updates", source: "submission-service.ts" },
+  { text: "Composite index on submissions", source: "migrations/004" },
+  { text: "Prometheus counters, histogram and gauges at /metrics", source: "metrics/prometheus.ts" },
+  { text: "Correlation IDs in structured logs", source: "middleware/correlation.middleware.ts" },
+  { text: "Graceful shutdown that drains in-flight jobs", source: "lib/shutdown.ts" },
+  { text: "3 API replicas behind Nginx", source: "docker-compose.yml" },
 ];

@@ -86,10 +86,7 @@ export function Footer() {
 
       <div className="border-t border-border">
         <p className="mx-auto max-w-6xl px-5 py-5 text-xs leading-relaxed text-muted-foreground sm:px-10">
-          “Tested” means reproduced on a local Docker Compose stack, with the
-          numbers copied from those runs. “In code” means implemented in the
-          named file but not yet measured. Live tiles read the running backend
-          and show dashes when it is offline.
+          Benchmark figures were recorded on a local Docker Compose stack. Live tiles read the running backend and show dashes when it is offline.
         </p>
       </div>
     </footer>

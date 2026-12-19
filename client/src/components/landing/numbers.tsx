@@ -62,7 +62,7 @@ export function Numbers() {
     <Section
       id="numbers"
       title="Find the bottleneck, fix it, re-measure."
-      muted="Recorded from this project's own runs on a local Docker Compose stack. Not a hosted environment."
+      muted="Recorded from this project's own runs on a local Docker Compose stack."
     >
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="lift p-6">
