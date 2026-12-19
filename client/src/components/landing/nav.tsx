@@ -23,7 +23,7 @@ export function Nav() {
         </a>
       </div>
       <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
-        <div className="flex items-center justify-between px-5 py-3.5 sm:px-10">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-10">
           <a href="#top" className="flex items-center gap-2 text-lg font-medium">
             <Terminal className="h-5 w-5 text-primary" />
             Code Executer

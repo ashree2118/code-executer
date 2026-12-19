@@ -12,9 +12,9 @@ function App() {
   const live = useLiveMetrics();
 
   return (
-    <div id="top" className="page-bg min-h-svh sm:p-3.5">
-      <div className="mx-auto max-w-6xl overflow-hidden bg-background sm:rounded-2xl">
-        <Nav />
+    <div id="top" className="min-h-svh bg-background">
+      <Nav />
+      <div className="mx-auto max-w-6xl border-x border-border">
         <Hero live={live} />
 
         <section id="playground" className="scroll-mt-16 px-3 pb-3 sm:px-6 sm:pb-6">
